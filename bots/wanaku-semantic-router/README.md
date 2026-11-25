@@ -8,10 +8,12 @@ installed.
 
 The image uses Eclipse Temurin JDK 21, as in the upstream PR workflow, and
 Maven 3.9.11, as pinned in the upstream Dockerfile. Node.js 22 runs the
-agent CLIs. The check runs `mvn -B -ntp clean verify`, the command in the
-upstream build guide. It builds the distribution and runs unit and packaged
-integration tests with local fixtures. The POM uses the released Wanaku
-Capabilities Java SDK from Maven Central.
+agent CLIs. The check follows the upstream PR workflow for `main`. It
+builds and installs the Wanaku Capabilities Java SDK from `main` into the
+local Maven repository with SDK tests skipped, then runs
+`mvn -B -ntp install --file pom.xml` for the router. This makes the SDK
+snapshot available if the router POM selects it. The router build runs unit
+and packaged integration tests with local fixtures.
 
 The image has no container runtime for the upstream container build or
 container smoke test. Publishing and signing require release credentials,

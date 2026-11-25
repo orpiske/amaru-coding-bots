@@ -10,8 +10,16 @@ agent: codex
 step_timeout: 45m
 
 checks:
-  - name: maven-verify
-    run: mvn -B -ntp clean verify
+  - name: pr-build
+    run: |
+      (
+        set -eu
+        sdk_dir=$(mktemp -d)
+        trap 'rm -rf "$sdk_dir"' 0
+        git clone --depth 1 --branch main https://github.com/wanaku-ai/wanaku-capabilities-java-sdk.git "$sdk_dir"
+        cd "$sdk_dir"
+        mvn -DskipTests -B -ntp install --file pom.xml
+      ) && mvn -B -ntp install --file pom.xml
     timeout: 30m
 max_fix_rounds: 3
 
