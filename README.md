@@ -19,6 +19,7 @@ own bot, see [below](#using-this-repository-for-your-own-bots).
 | [rhaf-portal-operator](bots/rhaf-portal-operator) | rhaf-ai/rhaf-portal-operator | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-operator` |
 | [rhaf-portal-tests](bots/rhaf-portal-tests) | rhaf-ai/rhaf-portal-tests | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-tests` |
 | [wanaku](bots/wanaku) | wanaku-ai/wanaku | Codex | `quay.io/orpiske/amaru-light-wanaku` |
+| [wanaku-semantic-router](bots/wanaku-semantic-router) | wanaku-ai/wanaku-semantic-router | Codex | `quay.io/orpiske/amaru-light-wanaku-semantic-router` |
 | [wanaku-tests](bots/wanaku-tests) | wanaku-ai/wanaku-tests | Codex | `quay.io/orpiske/amaru-light-wanaku-tests` |
 
 No image ships an agent CLI. Every `amaru.yaml` defines Codex, Claude Code
