@@ -1,0 +1,34 @@
+# Tests for rhaf-ai/rhaf-portal-core, written in rhaf-ai/rhaf-portal-tests: an
+# issue or pull request on rhaf-ai/rhaf-portal-core labelled `needs-test`
+# becomes a ticket here. The agent designs the tests against
+# rhaf-ai/rhaf-portal-core's main branch and opens a pull request on
+# rhaf-ai/rhaf-portal-tests that links it.
+repo: rhaf-ai/rhaf-portal-tests
+tickets_from: rhaf-ai/rhaf-portal-core
+base_branch: main
+fork: orp-bot/rhaf-portal-tests
+branch_prefix: feat/
+
+intake:
+  labels: [needs-test]
+
+agent: codex
+step_timeout: 45m
+
+# The same build as PR Builds in rhaf-ai/rhaf-portal-tests. The Core
+# integration profile (a real Core process) runs only in the manual
+# full-integration-test workflow.
+checks:
+  - name: pr-build
+    run: mvn -B --no-transfer-progress verify --file pom.xml
+    timeout: 30m
+max_fix_rounds: 3
+
+review:
+  self: same_agent
+  respond: true
+  reviewers: [orpiske]
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d

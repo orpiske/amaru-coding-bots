@@ -10,6 +10,10 @@
 
 ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:latest
 
+# JDK 21 (Temurin) and Maven 3.9 for the tests repository: its PR Builds
+# workflow sets up Temurin 21 and runs Maven.
+FROM docker.io/library/maven:3.9.11-eclipse-temurin-21 AS java
+
 FROM ${BASE_IMAGE}
 
 # Match rust-toolchain.toml and PR Build in rhaf-ai/rhaf-portal-core.
@@ -24,9 +28,14 @@ RUN microdnf install -y --setopt=install_weak_deps=0 \
 RUN git config --system credential.https://github.com.helper '' \
     && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
 
+COPY --from=java --chown=mini-amaru:mini-amaru /opt/java/openjdk /opt/java/openjdk
+COPY --from=java --chown=mini-amaru:mini-amaru /usr/share/maven /opt/maven
+
 ENV RUSTUP_HOME=/opt/rustup \
     CARGO_HOME=/opt/cargo \
-    PATH=/opt/cargo/bin:/opt/kache/bin:$PATH
+    JAVA_HOME=/opt/java/openjdk \
+    MAVEN_HOME=/opt/maven \
+    PATH=/opt/cargo/bin:/opt/kache/bin:/opt/java/openjdk/bin:/opt/maven/bin:$PATH
 RUN install -d -o mini-amaru -g mini-amaru /opt/rustup /opt/cargo
 
 # kache, the build cache for Rust (and C/C++): cargo runs every rustc through
@@ -53,7 +62,7 @@ RUN arch="$(uname -m)" \
     && chown mini-amaru:mini-amaru /opt/kache/bin/kache /opt/kache/bin/kache-engine \
     && rm "/tmp/${tarball}"
 
-COPY --chown=mini-amaru:mini-amaru amaru.yaml project.yaml agent-instructions.md /config/
+COPY --chown=mini-amaru:mini-amaru amaru.yaml project.yaml tests.yaml agent-instructions.md /config/
 
 USER mini-amaru
 RUN curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
@@ -73,6 +82,7 @@ ENV RUSTC_WRAPPER=/opt/kache/bin/kache
 RUN /app/bin/amaru --version && kache --version && git --version && gh --version && ripwire --version \
     && rustup --version && rustc --version && cargo --version && cargo clippy --version \
     && cargo fmt --version \
+    && java -version && javac -version && mvn --version \
     && node --version && npm --version \
     && bwrap --version && gcc --version && g++ --version && cmake --version \
     && make --version && pkg-config --modversion openssl

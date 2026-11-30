@@ -37,4 +37,4 @@ agents:
     instructions: agent-instructions.md
     args: [--accept-license]
 
-projects: [project.yaml]
+projects: [project.yaml, tests.yaml]

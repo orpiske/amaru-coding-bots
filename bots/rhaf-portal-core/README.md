@@ -9,6 +9,23 @@ code, posts its analysis as a comment on the issue and stops there, with no
 branch or pull request. `amaru claim <issue> --analyze` does the same for
 one issue.
 
+## Tests in rhaf-ai/rhaf-portal-tests
+
+Issues and pull requests on `rhaf-ai/rhaf-portal-core` labelled
+`needs-test` get tests instead, written in
+[rhaf-ai/rhaf-portal-tests](https://github.com/rhaf-ai/rhaf-portal-tests)
+(`tests.yaml`, the second project of this daemon). The bot designs the
+tests against `rhaf-ai/rhaf-portal-core` as it is on `main`, pushes to its
+fork `orp-bot/rhaf-portal-tests` and opens a pull request titled
+`Tests for rhaf-ai/rhaf-portal-core#N: ...`, which it links on the issue or
+pull request. Its check is the tests repository's PR build,
+`mvn -B verify` (30m), with JDK 21 (Temurin) and Maven 3.9.11 from the
+`maven:3.9.11-eclipse-temurin-21` image. The Core integration profile needs
+a running Core and runs only in the manual `full-integration-test`
+workflow, so the bot does not run it. `amaru claim rhaf-ai/rhaf-portal-core#N`
+queues one item by hand for the main project; test tickets come from the
+label.
+
 The image pins Rust 1.96.0 with Clippy and rustfmt to match the project's
 `rust-toolchain.toml` and `.github/workflows/pr-build.yml`. The agent CLIs
 come from the Agents page. The bot runs the PR workflow's workspace lint
@@ -17,7 +34,8 @@ inheritance, formatting, Clippy, build, test, and OpenAPI snapshot checks.
 GitHub Actions runs the container build and smoke test, which require a
 container runtime. It also runs the Portal integration suite, which uses
 Java 21, Maven, and a fixture built from the separate `rhaf-ai/rhaf-portal-tests`
-checkout. Those tools and fixtures are outside this image.
+checkout. The image has Java 21 and Maven for the tests project, but not
+that fixture.
 
 Before running the bot, create the fork and the intake label upstream, and
 supply the bot account's token in `GH_TOKEN`. Give the bot upstream access
