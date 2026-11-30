@@ -5,6 +5,11 @@ The bot works on issues labelled `needs-implementation` in
 It uses Codex and opens pull requests against `main` from
 `orp-bot/camel-integration-capability`. Review feedback comes from `orpiske`.
 
+Issues labelled `needs-analysis` are analyzed instead: the bot reads the
+code, posts its analysis as a comment on the issue and stops there, with no
+branch or pull request. `amaru claim <issue> --analyze` does the same for
+one issue.
+
 - **Check** runs `mvn -B install --file pom.xml` with a 30-minute timeout.
   This is the PR workflow's Maven command and runs the build, unit tests,
   and integration tests. The check resolves the released Wanaku SDK from

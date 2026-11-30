@@ -4,6 +4,11 @@ Amaru Light uses Codex to work on issues labelled `needs-implementation` in
 `rhaf-ai/rhaf-portal-core`. It pushes branches to `orp-bot/rhaf-portal-core`
 and opens pull requests against `main`. Install the agent on the Agents page.
 
+Issues labelled `needs-analysis` are analyzed instead: the bot reads the
+code, posts its analysis as a comment on the issue and stops there, with no
+branch or pull request. `amaru claim <issue> --analyze` does the same for
+one issue.
+
 The image pins Rust 1.96.0 with Clippy and rustfmt to match the project's
 `rust-toolchain.toml` and `.github/workflows/pr-build.yml`. The agent CLIs
 come from the Agents page. The bot runs the PR workflow's workspace lint
