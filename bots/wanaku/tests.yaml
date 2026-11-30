@@ -21,7 +21,7 @@ step_timeout: 45m
 # run-in-github-ci.md). The job limit is 90 minutes.
 checks:
   - name: full-integration-test
-    run: /config/github-tests.sh orp-bot/wanaku-tests full-integration-test.yml
+    run: /config/github-tests.sh orp-bot/wanaku-tests full-integration-test.yml wanaku-ai/wanaku
     timeout: 120m
 max_fix_rounds: 3
 
