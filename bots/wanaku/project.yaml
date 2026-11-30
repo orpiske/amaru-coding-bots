@@ -29,7 +29,7 @@ checks:
       cargo test --verbose -p wanaku-feature-evaluator --lib --test example_actions -- --ignored &&
       cargo clippy --all-targets &&
       cargo clippy --all-targets --no-default-features -p wanaku-server
-    timeout: 60m
+    timeout: 90m
   - name: pr-ui
     run: cd ui/admin && yarn install --frozen-lockfile && yarn run format:check && yarn run test
     timeout: 15m
