@@ -18,11 +18,15 @@ Issues and pull requests on `rhaf-ai/rhaf-portal-core` labelled
 tests against `rhaf-ai/rhaf-portal-core` as it is on `main`, pushes to its
 fork `orp-bot/rhaf-portal-tests` and opens a pull request titled
 `Tests for rhaf-ai/rhaf-portal-core#N: ...`, which it links on the issue or
-pull request. Its check is the tests repository's PR build,
-`mvn -B verify` (30m), with JDK 21 (Temurin) and Maven 3.9.11 from the
-`maven:3.9.11-eclipse-temurin-21` image. The Core integration profile needs
-a running Core and runs only in the manual `full-integration-test`
-workflow, so the bot does not run it. `amaru claim rhaf-ai/rhaf-portal-core#N`
+pull request.
+
+These tests are verified only on GitHub, never in the container. The check,
+`github-tests.sh`, pushes the branch to `orp-bot/rhaf-portal-tests`, runs
+the `Full Integration Test` workflow there on that branch with
+`core_ref=main`, waits for it (75m) and hands the failed jobs' log to the
+agent when it fails. GitHub Actions must be turned on in the fork. The image
+also has JDK 21 (Temurin) and Maven 3.9.11, from the
+`maven:3.9.11-eclipse-temurin-21` image, so the agent can compile the tests. `amaru claim rhaf-ai/rhaf-portal-core#N`
 queues one item by hand for the main project; test tickets come from the
 label.
 

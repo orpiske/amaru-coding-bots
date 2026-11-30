@@ -19,11 +19,17 @@ tests instead, written in
 tests against `wanaku-ai/wanaku` as it is on `main`, pushes to its fork
 `orp-bot/wanaku-tests` and opens a pull request titled
 `Tests for wanaku-ai/wanaku#N: ...`, which it links on the issue or pull
-request. Its check is the tests repository's PR build,
-`mvn -B -DskipTests package` (30m), with JDK 21 (Temurin) and Maven 3.9.11
-from the `maven:3.9.11-eclipse-temurin-21` image. The `*ITCase` tests need
-a Wanaku Server binary and fixtures, so the bot does not run them, as the
-PR build does not. `amaru claim wanaku-ai/wanaku#N` queues one item by hand
+request.
+
+These tests are verified only on GitHub, never in the container. The check,
+`github-tests.sh`, pushes the branch to `orp-bot/wanaku-tests`, runs the
+`Full Integration Test (From Source)` workflow there on that branch (Wanaku
+and the other components from `main`, as in wanaku-tests'
+`docs/integration-tests/run-in-github-ci.md`), waits for it (120m) and hands
+the failed jobs' log to the agent when it fails. GitHub Actions must be
+turned on in the fork. The image also has JDK 21 (Temurin) and Maven 3.9.11,
+from the `maven:3.9.11-eclipse-temurin-21` image, so the agent can compile
+the tests. `amaru claim wanaku-ai/wanaku#N` queues one item by hand
 for the main project; test tickets come from the label.
 
 - Repository: `wanaku-ai/wanaku` (fork `orp-bot/wanaku`, branches `amaru/...`)

@@ -15,13 +15,14 @@ intake:
 agent: codex
 step_timeout: 45m
 
-# The same build as PR Builds in rhaf-ai/rhaf-portal-tests. The Core
-# integration profile (a real Core process) runs only in the manual
-# full-integration-test workflow.
+# The only verification these tests accept is a run on GitHub: the check
+# pushes the branch to the fork and runs Full Integration Test on it, which
+# builds Portal Core from main and runs the Core integration profile with the
+# tests of this branch. The job limit is 45 minutes.
 checks:
-  - name: pr-build
-    run: mvn -B --no-transfer-progress verify --file pom.xml
-    timeout: 30m
+  - name: full-integration-test
+    run: /config/github-tests.sh orp-bot/rhaf-portal-tests full-integration-test.yml -f core_ref=main
+    timeout: 75m
 max_fix_rounds: 3
 
 review:
