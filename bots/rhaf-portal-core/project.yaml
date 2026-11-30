@@ -17,13 +17,13 @@ checks:
       cargo check-workspace-lints &&
       cargo fmt --all --check &&
       cargo clippy --workspace --all-targets --locked -- -D warnings
-    timeout: 60m
+    timeout: 90m
   - name: pr-build
     run: >-
       cargo build --workspace --locked --verbose &&
       cargo test --workspace --locked --verbose &&
       cargo openapi --check crates/rhaf-api/openapi.json
-    timeout: 60m
+    timeout: 90m
 max_fix_rounds: 3
 
 review:

@@ -35,7 +35,7 @@ for the main project; test tickets come from the label.
 - Repository: `wanaku-ai/wanaku` (fork `orp-bot/wanaku`, branches `amaru/...`)
 - Agent: Codex
 - Checks: `pr-rust` (the wasm actions with cargo-component, build, tests,
-  the OpenAPI snapshot, clippy; 60m) and `pr-ui` (yarn format check and
+  the OpenAPI snapshot, clippy; 90m) and `pr-ui` (yarn format check and
   tests in `ui/admin`; 15m), as Wanaku's PR build runs them
 - Web interface: port 8765 in the container (publish it on any host port)
 - Toolchain: Rust 1.96 with the `wasm32-wasip1` target, cargo-component
