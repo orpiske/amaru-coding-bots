@@ -5,6 +5,8 @@ branch_prefix: amaru/
 
 intake:
   labels: [needs-implementation]
+  # Analyze these issues and comment, instead of implementing them.
+  analyze_label: needs-analysis
 
 agent: codex
 step_timeout: 45m

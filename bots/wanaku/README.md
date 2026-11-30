@@ -5,6 +5,11 @@ The coding bot for [wanaku-ai/wanaku](https://github.com/wanaku-ai/wanaku).
 Codex and opens pull requests from its fork `orp-bot/wanaku`. It never
 merges.
 
+Issues labelled `needs-analysis` are analyzed instead: the bot reads the
+code, posts its analysis as a comment on the issue and stops there, with no
+branch or pull request. `amaru claim <issue> --analyze` does the same for
+one issue.
+
 - Repository: `wanaku-ai/wanaku` (fork `orp-bot/wanaku`, branches `amaru/...`)
 - Agent: Codex
 - Checks: `pr-rust` (the wasm actions with cargo-component, build, tests,

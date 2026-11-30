@@ -5,6 +5,11 @@ The coding bot for [orpiske/midnight-saci](https://github.com/orpiske/midnight-s
 Codex and opens pull requests from its fork `orp-bot/midnight-saci`. It
 never merges.
 
+Issues labelled `needs-analysis` are analyzed instead: the bot reads the
+code, posts its analysis as a comment on the issue and stops there, with no
+branch or pull request. `amaru claim <issue> --analyze` does the same for
+one issue.
+
 - Repository: `orpiske/midnight-saci` (fork `orp-bot/midnight-saci`,
   branches `feat/...`)
 - Agent: Codex (install it on the Agents page; Claude Code and IBM Bob are
