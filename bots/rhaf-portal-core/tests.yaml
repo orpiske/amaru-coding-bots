@@ -21,7 +21,7 @@ step_timeout: 45m
 # tests of this branch. The job limit is 45 minutes.
 checks:
   - name: full-integration-test
-    run: /config/github-tests.sh orp-bot/rhaf-portal-tests full-integration-test.yml -f core_ref=main
+    run: /config/github-tests.sh orp-bot/rhaf-portal-tests full-integration-test.yml rhaf-ai/rhaf-portal-core -f core_ref=main
     timeout: 75m
 max_fix_rounds: 3
 

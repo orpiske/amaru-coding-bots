@@ -24,8 +24,10 @@ These tests are verified only on GitHub, never in the container. The check,
 `github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
 of `orp-bot/rhaf-portal-tests` (deleted afterwards), runs
 the `Full Integration Test` workflow there on it with
-`core_ref=main`, waits for it (75m) and hands the failed jobs' log to the
-agent when it fails. GitHub Actions must be turned on in the fork. The image
+`core_ref=main`, waits for it (75m), comments the result (passed or failed, with the run's
+link) on the issue or pull request that asked for the tests and on the tests
+pull request once it exists, and hands the failed jobs' log to the agent
+when it fails. GitHub Actions must be turned on in the fork. The image
 also has JDK 21 (Temurin) and Maven 3.9.11, from the
 `maven:3.9.11-eclipse-temurin-21` image, so the agent can compile the tests. `amaru claim rhaf-ai/rhaf-portal-core#N`
 queues one item by hand for the main project; test tickets come from the

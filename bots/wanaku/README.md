@@ -26,8 +26,10 @@ These tests are verified only on GitHub, never in the container. The check,
 of `orp-bot/wanaku-tests` (deleted afterwards), runs the
 `Full Integration Test (From Source)` workflow there on it (Wanaku
 and the other components from `main`, as in wanaku-tests'
-`docs/integration-tests/run-in-github-ci.md`), waits for it (120m) and hands
-the failed jobs' log to the agent when it fails. GitHub Actions must be
+`docs/integration-tests/run-in-github-ci.md`), waits for it (120m), comments the result (passed or failed, with the
+run's link) on the issue or pull request that asked for the tests and on the
+tests pull request once it exists, and hands the failed jobs' log to the
+agent when it fails. GitHub Actions must be
 turned on in the fork. The image also has JDK 21 (Temurin) and Maven 3.9.11,
 from the `maven:3.9.11-eclipse-temurin-21` image, so the agent can compile
 the tests. `amaru claim wanaku-ai/wanaku#N` queues one item by hand
