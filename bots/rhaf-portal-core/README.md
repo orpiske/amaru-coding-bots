@@ -21,8 +21,9 @@ fork `orp-bot/rhaf-portal-tests` and opens a pull request titled
 pull request.
 
 These tests are verified only on GitHub, never in the container. The check,
-`github-tests.sh`, pushes the branch to `orp-bot/rhaf-portal-tests`, runs
-the `Full Integration Test` workflow there on that branch with
+`github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
+of `orp-bot/rhaf-portal-tests` (deleted afterwards), runs
+the `Full Integration Test` workflow there on it with
 `core_ref=main`, waits for it (75m) and hands the failed jobs' log to the
 agent when it fails. GitHub Actions must be turned on in the fork. The image
 also has JDK 21 (Temurin) and Maven 3.9.11, from the

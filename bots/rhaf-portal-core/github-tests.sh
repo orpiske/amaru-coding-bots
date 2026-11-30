@@ -1,7 +1,7 @@
 #!/bin/sh
 # Verify a branch of the tests repository on GitHub, the only verification
-# its integration tests accept: push the ticket's branch to the bot's fork,
-# start the workflow on that branch, and wait for it to pass.
+# its integration tests accept: push the ticket's commit to a branch of its
+# own in the bot's fork, start the workflow on it, and wait for it to pass.
 #
 #   github-tests.sh <fork owner/name> <workflow file> [-f input=value ...]
 #
@@ -16,8 +16,11 @@ shift 2
 branch=$(git branch --show-current)
 [ -n "$branch" ] || { echo "github-tests: not on a branch" >&2; exit 1; }
 
-# The daemon pushes the same commits after the checks pass.
+# A branch of the check's own, never the ticket's: the daemon pushes that
+# one, and refuses to overwrite it when it moved since its last push.
+branch="amaru-check/$branch"
 git push --quiet --force "https://github.com/$fork.git" "HEAD:refs/heads/$branch"
+trap 'git push --quiet --delete "https://github.com/$fork.git" "$branch" >/dev/null 2>&1 || true' EXIT
 head=$(git rev-parse HEAD)
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 gh workflow run "$workflow" --repo "$fork" --ref "$branch" "$@"

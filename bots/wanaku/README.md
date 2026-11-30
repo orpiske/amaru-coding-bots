@@ -22,8 +22,9 @@ tests against `wanaku-ai/wanaku` as it is on `main`, pushes to its fork
 request.
 
 These tests are verified only on GitHub, never in the container. The check,
-`github-tests.sh`, pushes the branch to `orp-bot/wanaku-tests`, runs the
-`Full Integration Test (From Source)` workflow there on that branch (Wanaku
+`github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
+of `orp-bot/wanaku-tests` (deleted afterwards), runs the
+`Full Integration Test (From Source)` workflow there on it (Wanaku
 and the other components from `main`, as in wanaku-tests'
 `docs/integration-tests/run-in-github-ci.md`), waits for it (120m) and hands
 the failed jobs' log to the agent when it fails. GitHub Actions must be
