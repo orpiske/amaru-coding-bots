@@ -10,6 +10,22 @@ code, posts its analysis as a comment on the issue and stops there, with no
 branch or pull request. `amaru claim <issue> --analyze` does the same for
 one issue.
 
+## Tests in wanaku-ai/wanaku-tests
+
+Issues and pull requests on `wanaku-ai/wanaku` labelled `needs-test` get
+tests instead, written in
+[wanaku-ai/wanaku-tests](https://github.com/wanaku-ai/wanaku-tests)
+(`tests.yaml`, the second project of this daemon). The bot designs the
+tests against `wanaku-ai/wanaku` as it is on `main`, pushes to its fork
+`orp-bot/wanaku-tests` and opens a pull request titled
+`Tests for wanaku-ai/wanaku#N: ...`, which it links on the issue or pull
+request. Its check is the tests repository's PR build,
+`mvn -B -DskipTests package` (30m), with JDK 21 (Temurin) and Maven 3.9.11
+from the `maven:3.9.11-eclipse-temurin-21` image. The `*ITCase` tests need
+a Wanaku Server binary and fixtures, so the bot does not run them, as the
+PR build does not. `amaru claim wanaku-ai/wanaku#N` queues one item by hand
+for the main project; test tickets come from the label.
+
 - Repository: `wanaku-ai/wanaku` (fork `orp-bot/wanaku`, branches `amaru/...`)
 - Agent: Codex
 - Checks: `pr-rust` (the wasm actions with cargo-component, build, tests,
