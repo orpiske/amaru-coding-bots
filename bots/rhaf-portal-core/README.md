@@ -15,7 +15,8 @@ Issues and pull requests on `rhaf-ai/rhaf-portal-core` labelled
 `needs-test` get tests instead, written in
 [rhaf-ai/rhaf-portal-tests](https://github.com/rhaf-ai/rhaf-portal-tests)
 (`tests.yaml`, the second project of this daemon). The bot designs the
-tests against `rhaf-ai/rhaf-portal-core` as it is on `main`, pushes to its
+tests against the code that asked for them: a pull request's head, or `main`
+for an issue. It pushes to its
 fork `orp-bot/rhaf-portal-tests` and opens a pull request titled
 `Tests for rhaf-ai/rhaf-portal-core#N: ...`, which it links on the issue or
 pull request.
@@ -23,8 +24,9 @@ pull request.
 These tests are verified only on GitHub, never in the container. The check,
 `github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
 of `orp-bot/rhaf-portal-tests` (deleted afterwards), runs
-the `Full Integration Test` workflow there on it with
-`core_ref=main`, waits for it (75m), comments the result (passed or failed, with the run's
+the `Full Integration Test` workflow there on it with Portal Core from
+that same code (`core_repo` and `core_ref` set to the pull request's head
+repository and commit; `main` for an issue or a merged pull request), waits for it (75m), comments the result (passed or failed, with the run's
 link) on the issue or pull request that asked for the tests and on the tests
 pull request once it exists, and hands the failed jobs' log to the agent
 when it fails. GitHub Actions must be turned on in the fork. The image
