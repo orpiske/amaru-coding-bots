@@ -1,8 +1,8 @@
 # Tests for rhaf-ai/rhaf-portal-core, written in rhaf-ai/rhaf-portal-tests: an
 # issue or pull request on rhaf-ai/rhaf-portal-core labelled `needs-test`
-# becomes a ticket here. The agent designs the tests against
-# rhaf-ai/rhaf-portal-core's main branch and opens a pull request on
-# rhaf-ai/rhaf-portal-tests that links it.
+# becomes a ticket here. The agent designs the tests against the code that
+# asked for them (a pull request's head, or main for an issue) and opens a
+# pull request on rhaf-ai/rhaf-portal-tests that links it.
 repo: rhaf-ai/rhaf-portal-tests
 tickets_from: rhaf-ai/rhaf-portal-core
 base_branch: main
@@ -16,12 +16,14 @@ agent: codex
 step_timeout: 45m
 
 # The only verification these tests accept is a run on GitHub: the check
-# pushes the commit to an amaru-check/ branch of the fork and runs Full Integration Test on it, which
-# builds Portal Core from main and runs the Core integration profile with the
-# tests of this branch. The job limit is 45 minutes.
+# pushes the commit to an amaru-check/ branch of the fork and runs Full
+# Integration Test on it, which builds Portal Core from the labelled pull
+# request's head commit (core_repo/core_ref; main for an issue or a merged
+# pull request) and runs the Core integration profile with the tests of this
+# branch. The job limit is 45 minutes.
 checks:
   - name: full-integration-test
-    run: /config/github-tests.sh orp-bot/rhaf-portal-tests full-integration-test.yml rhaf-ai/rhaf-portal-core -f core_ref=main
+    run: /config/github-tests.sh --repo-input core_repo --ref-input core_ref orp-bot/rhaf-portal-tests full-integration-test.yml rhaf-ai/rhaf-portal-core
     timeout: 75m
 max_fix_rounds: 3
 

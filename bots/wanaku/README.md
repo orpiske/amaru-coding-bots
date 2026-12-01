@@ -16,7 +16,8 @@ Issues and pull requests on `wanaku-ai/wanaku` labelled `needs-test` get
 tests instead, written in
 [wanaku-ai/wanaku-tests](https://github.com/wanaku-ai/wanaku-tests)
 (`tests.yaml`, the second project of this daemon). The bot designs the
-tests against `wanaku-ai/wanaku` as it is on `main`, pushes to its fork
+tests against the code that asked for them: a pull request's head, or `main`
+for an issue. It pushes to its fork
 `orp-bot/wanaku-tests` and opens a pull request titled
 `Tests for wanaku-ai/wanaku#N: ...`, which it links on the issue or pull
 request.
@@ -25,7 +26,9 @@ These tests are verified only on GitHub, never in the container. The check,
 `github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
 of `orp-bot/wanaku-tests` (deleted afterwards), runs the
 `Full Integration Test (From Source)` workflow there on it (Wanaku
-and the other components from `main`, as in wanaku-tests'
+from that same code, with `wanaku_repo` and `wanaku_branch` set to the pull
+request's head repository and branch, or `main` for an issue or a merged pull
+request; the other components from `main`, as in wanaku-tests'
 `docs/integration-tests/run-in-github-ci.md`), waits for it (120m), comments the result (passed or failed, with the
 run's link) on the issue or pull request that asked for the tests and on the
 tests pull request once it exists, and hands the failed jobs' log to the
