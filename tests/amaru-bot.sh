@@ -91,7 +91,7 @@ chmod 600 "$AMARU_BOT_CONFIG"
 o=$(out run midnight-saci)
 check "first bot gets the first port" test "$o" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
 check "the bot gets the configured token, not the shell's" grep -qx "GH_TOKEN=$TOKEN" "$work/env.amaru-light-midnight-saci"
-check "run passes the command line the bot needs" grep -q -- "run --rm -d --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -v amaru-light-midnight-saci:/home/mini-amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
+check "run passes the command line the bot needs" grep -q -- "run --rm -d --init --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -v amaru-light-midnight-saci:/home/mini-amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
 
 o=$(out run midnight-saci)
 check "a running bot is not started twice" test "$o" = "midnight-saci is already running on http://127.0.0.1:18766"

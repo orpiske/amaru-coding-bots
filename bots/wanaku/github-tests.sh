@@ -119,11 +119,34 @@ report() {
     [ -z "$pr" ] || gh api "repos/$upstream/issues/$pr/comments" -f body="$body" >/dev/null 2>&1 || true
 }
 
-if gh run watch "$run" --repo "$fork" --exit-status --interval 60 >/dev/null; then
+# Wait for the run to end, and judge it by its conclusion, not by how
+# `gh run watch` exited: a dropped connection or an API error ends the watch
+# early, and that must not fail a run that is still going. Watch again then,
+# a few times.
+conclusion=""
+watches=0
+while [ -z "$conclusion" ]; do
+    gh run watch "$run" --repo "$fork" --interval 60 >/dev/null 2>&1 || true
+    state=$(gh run view "$run" --repo "$fork" --json status,conclusion --jq '"\(.status) \(.conclusion)"' 2>/dev/null || true)
+    case "$state" in
+        "completed "*) conclusion=${state#completed } ;;
+        *)
+            watches=$((watches + 1))
+            if [ "$watches" -ge 5 ]; then
+                echo "github-tests: lost track of $url (${state:-no answer from GitHub})" >&2
+                exit 1
+            fi
+            echo "the watch of $url ended early (${state:-no answer from GitHub}); watching again"
+            sleep 30
+            ;;
+    esac
+done
+
+if [ "$conclusion" = success ]; then
     echo "passed: $url"
     report passed
 else
-    echo "failed: $url"
+    echo "failed ($conclusion): $url"
     report failed
     gh run view "$run" --repo "$fork" --log-failed | tail -n 300
     exit 1
