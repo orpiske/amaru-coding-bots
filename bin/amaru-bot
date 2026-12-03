@@ -348,7 +348,10 @@ cmd_run() {
 
     # GH_TOKEN is set for the runtime only, and `-e GH_TOKEN` copies it from
     # there: the token is not in any command line.
-    if ! GH_TOKEN=$TOKEN "$RUNTIME" run --rm -d \
+    # --init: a small init runs as process 1 and reaps the processes the
+    # agents leave behind. Images before amaru-light#56 do not reap them
+    # themselves, and zombie gh and git processes pile up.
+    if ! GH_TOKEN=$TOKEN "$RUNTIME" run --rm -d --init \
         --name "$NAME" \
         --label "amaru-bot.bot=$BOT" \
         --label "amaru-bot.port=$PORT" \

@@ -96,7 +96,7 @@ override the config for one run. Ports are recorded in
 
 ```sh
 export GH_TOKEN=<bot token>
-podman run -d --name amaru-light-<name> \
+podman run -d --init --name amaru-light-<name> \
   -e GH_TOKEN \
   -p 127.0.0.1:<port>:8765 \
   -v amaru-light-<name>:/home/mini-amaru:U \
