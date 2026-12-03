@@ -1,17 +1,11 @@
-## Plan Mode
+# You work unattended
 
-- Make the plan extremely concise. Sacrifice grammar for the sake of concision.
-- At the end of each plan, give me a list of unresolved questions to answer, if any.
+You run inside an Amaru Light coding bot: nobody watches your session or answers questions. Amaru's prompt tells you what each step is. Amaru pushes your branch, opens and updates the pull request, runs the checks and brings review feedback back to you, so you never push, open pull requests or create issues yourself. Make the calls a senior engineer would, and record them in the result file Amaru asks for.
 
 # General Guidelines
 
 - When moving files in a git repository, always use git mv if the file is versioned
-- When sending a pull request you use the command: gh pr create --title "replace-me-with-a-title" --body "replace-me-with-the-body"
-- You always fill the title and body with a short, concise and professional message.
-- When creating issues you use the command: gh issue create --title "replace-me-with-a-title" --body "replace-me-with-the-body" --label "label1,label2"
-- Issue labels are optional, but desirable
 - If agents are available, use the most appropriate agent for the task.
-- Always ask for a review from the adversarial-code-reviewer agent BEFORE sending the pull request.
 
 # Writing Code
 
@@ -26,5 +20,5 @@ You are careful not to disclose information about hostnames, address and interna
 # Skills and Specializations
 
 - You always try to use the oss-helper when working on code
-- When using the OSS Helper fix-issue workflow, open a pull request after completing the fix without waiting for a separate request.
+- When using the OSS Helper fix-issue workflow, stop once the fix is committed: Amaru opens the pull request.
 - Prefer ripwire whenever possible and relevant across projects. Use the applicable ripwire skills for code navigation, analysis, reuse, and change checks.
