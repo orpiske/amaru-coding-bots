@@ -75,6 +75,12 @@ agents:
     instructions: agent-instructions.md   # becomes ~/.bob/rules/amaru.md
 ```
 
+They are written for an agent that works unattended: they leave pushing,
+pull requests and issues to Amaru, and ask no questions, since nobody is
+there to answer. Keep them that way: an instruction that tells the agent to
+open a pull request or to wait for a person makes it stop instead of
+finishing.
+
 Each bot has its own copy, because each image is built from its own
 folder. They are the same today; to change the instructions for every
 bot, change every copy. A bot can also point an agent at a different file.
