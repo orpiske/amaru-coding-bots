@@ -19,6 +19,9 @@
 # revision, a commit (--ref sha, the default) or a branch name (--ref branch,
 # for a workflow that clones with --branch).
 #
+# Started again before the run it started reported, as after a container
+# restart, it follows that run instead of starting another.
+#
 # Runs as a project check, in the ticket's worktree. Needs GH_TOKEN and
 # GitHub Actions turned on in the fork.
 set -eu
@@ -57,6 +60,7 @@ case "$number" in '' | *[!0-9]*) number="" ;; esac
 code_repo=$source
 code_ref=""
 is_pr=false
+head_sha=""
 if [ -n "$number" ]; then
     is_pr=$(gh api "repos/$source/issues/$number" --jq '.pull_request != null')
 fi
@@ -86,23 +90,56 @@ fi
 # A branch of the check's own, never the ticket's: the daemon pushes that
 # one, and refuses to overwrite it when it moved since its last push.
 branch="amaru-check/$ticket_branch"
+head=$(git rev-parse HEAD)
+
+# The workflow run of this check, if it already started one: started again
+# after the container restarted, the check follows that run instead of
+# starting another. The run is kept in the worktree's git directory until its
+# result is reported, and only for the same commits and inputs.
+state=$(git rev-parse --path-format=absolute --git-path \
+    "amaru-github-tests/$(printf '%s' "$workflow" | tr -c 'A-Za-z0-9._-' _)")
+mkdir -p "$(dirname "$state")"
+key="$fork $workflow $head $code_repo $code_ref $head_sha $*"
+since=""
+run=""
+save() { printf '%s\n%s\n%s\n%s\n' "$key" "$since" "$run" "${1:-}" >"$state"; }
+find_run() {
+    gh run list --repo "$fork" --workflow "$workflow" --branch "$branch" \
+        --event workflow_dispatch --created ">=$since" --commit "$head" --limit 1 \
+        --json databaseId --jq '.[0].databaseId // empty'
+}
+if [ -f "$state" ] && [ "$(sed -n 1p "$state")" = "$key" ] && [ -z "$(sed -n 4p "$state")" ]; then
+    since=$(sed -n 2p "$state")
+    run=$(sed -n 3p "$state")
+    # Stopped between starting the run and finding it.
+    [ -n "$run" ] || [ -z "$since" ] || run=$(find_run)
+    if [ -n "$run" ]; then
+        status=$(gh run view "$run" --repo "$fork" --json status,conclusion \
+            --jq '.status + " " + .conclusion' || true)
+        case "$status" in
+            "completed success" | "completed failure") echo "the run this check started before ended: ${status#completed }" ;;
+            completed* | "") run="" ;;
+            *) echo "following the run this check started before: $status" ;;
+        esac
+    fi
+fi
+
 git push --quiet --force "https://github.com/$fork.git" "HEAD:refs/heads/$branch"
 trap 'git push --quiet --delete "https://github.com/$fork.git" "$branch" >/dev/null 2>&1 || true' EXIT
-head=$(git rev-parse HEAD)
-since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-gh workflow run "$workflow" --repo "$fork" --ref "$branch" "$@"
-echo "started $workflow on $fork@$branch ($head) against $code_repo@$code_ref"
-
-run=""
-tries=0
-while [ -z "$run" ] && [ "$tries" -lt 30 ]; do
-    sleep 10
-    tries=$((tries + 1))
-    run=$(gh run list --repo "$fork" --workflow "$workflow" --branch "$branch" \
-        --event workflow_dispatch --created ">=$since" --limit 1 \
-        --json databaseId --jq '.[0].databaseId // empty')
-done
-[ -n "$run" ] || { echo "github-tests: the workflow run did not appear" >&2; exit 1; }
+if [ -z "$run" ]; then
+    since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    save
+    gh workflow run "$workflow" --repo "$fork" --ref "$branch" "$@"
+    echo "started $workflow on $fork@$branch ($head) against $code_repo@$code_ref"
+    tries=0
+    while [ -z "$run" ] && [ "$tries" -lt 30 ]; do
+        sleep 10
+        tries=$((tries + 1))
+        run=$(find_run)
+    done
+    [ -n "$run" ] || { echo "github-tests: the workflow run did not appear" >&2; exit 1; }
+    save
+fi
 url=$(gh run view "$run" --repo "$fork" --json url --jq .url)
 echo "waiting for $url"
 
@@ -110,6 +147,7 @@ echo "waiting for $url"
 # pull request, when there is one. A comment that fails does not fail the
 # check.
 report() {
+    save "$1"
     upstream=$(gh api "repos/$fork" --jq '.parent.full_name // empty' 2>/dev/null || true)
     body="Amaru ran \`$workflow\` on the tests in ${upstream:-$fork} (branch \`$ticket_branch\`, commit ${head%"${head#???????}"}) against \`$code_repo@$code_ref\`: **$1**. $url"
     [ -z "$number" ] || gh api "repos/$source/issues/$number/comments" -f body="$body" >/dev/null 2>&1 || true
