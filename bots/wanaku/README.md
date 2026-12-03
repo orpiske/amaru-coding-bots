@@ -22,7 +22,10 @@ for an issue. It pushes to its fork
 `Tests for wanaku-ai/wanaku#N: ...`, which it links on the issue or pull
 request.
 
-These tests are verified only on GitHub, never in the container. The check,
+These tests are verified only on GitHub, never in the container. When the
+container restarts while the check waits for its run, the check started again
+follows that run instead of starting another (it keeps the run id in the
+worktree's git directory until it has reported the result). The check,
 `github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
 of `orp-bot/wanaku-tests` (deleted afterwards), runs the
 `Full Integration Test (From Source)` workflow there on it (Wanaku

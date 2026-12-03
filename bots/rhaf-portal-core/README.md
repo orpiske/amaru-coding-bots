@@ -21,7 +21,10 @@ fork `orp-bot/rhaf-portal-tests` and opens a pull request titled
 `Tests for rhaf-ai/rhaf-portal-core#N: ...`, which it links on the issue or
 pull request.
 
-These tests are verified only on GitHub, never in the container. The check,
+These tests are verified only on GitHub, never in the container. When the
+container restarts while the check waits for its run, the check started again
+follows that run instead of starting another (it keeps the run id in the
+worktree's git directory until it has reported the result). The check,
 `github-tests.sh`, pushes the ticket's commit to an `amaru-check/<branch>` branch
 of `orp-bot/rhaf-portal-tests` (deleted afterwards), runs
 the `Full Integration Test` workflow there on it with Portal Core from
