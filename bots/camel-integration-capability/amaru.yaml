@@ -1,6 +1,6 @@
 # Daemon settings for the Camel Integration Capability coding bot. GH_TOKEN holds
 # orp-bot's token.
-state_dir: /home/mini-amaru/amaru   # inside the home volume, next to the Codex login
+state_dir: /home/amaru/amaru   # inside the home volume, next to the Codex login
 poll_interval: 60s
 max_parallel: 1
 gh: gh

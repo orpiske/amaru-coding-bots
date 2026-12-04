@@ -17,7 +17,8 @@
 #   amaru-bot config                   show the settings (never the token)
 #
 # A bot named <bot> runs as the container amaru-light-<bot>, with the volume
-# amaru-light-<bot> on /home/mini-amaru, from the image `image` in the
+# amaru-light-<bot> on the image's home directory (/home/amaru; images built
+# before amaru-light#61 use /home/mini-amaru), from the image `image` in the
 # config file with {bot} replaced. Each bot keeps the host port it got the
 # first time, so its address does not change; ports are recorded in
 # $XDG_STATE_HOME/amaru-bot/ports.
@@ -164,6 +165,12 @@ container_state() {
 
 container_label() {
     "$RUNTIME" container inspect --format "{{index .Config.Labels \"$1\"}}" "$NAME" 2>/dev/null || true
+}
+
+# The HOME an image sets, or nothing if the image is not there.
+image_home() {
+    "$RUNTIME" image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null \
+        | sed -n 's/^HOME=//p' | head -n 1
 }
 
 # --- ports ----------------------------------------------------------------
@@ -337,14 +344,21 @@ cmd_run() {
     record_port "$BOT" "$PORT"
     unlock
 
-    volume="$NAME:/home/mini-amaru"
-    case "$(basename "$RUNTIME")" in
-        podman*) volume="$volume:U" ;;
-    esac
-
     if [ "$PULL" -eq 1 ]; then
         "$RUNTIME" pull "$image" >/dev/null || die "could not pull $image"
     fi
+
+    # The volume goes on the image's home: /home/amaru, or /home/mini-amaru
+    # in images built before the base image renamed its user. A missing
+    # image is pulled first, as `run` would, so that its home is known.
+    home=$(image_home "$image")
+    if [ -z "$home" ] && "$RUNTIME" pull "$image" >/dev/null 2>&1; then
+        home=$(image_home "$image")
+    fi
+    volume="$NAME:${home:-/home/amaru}"
+    case "$(basename "$RUNTIME")" in
+        podman*) volume="$volume:U" ;;
+    esac
 
     # GH_TOKEN is set for the runtime only, and `-e GH_TOKEN` copies it from
     # there: the token is not in any command line.
