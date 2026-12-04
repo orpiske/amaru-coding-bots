@@ -42,7 +42,7 @@ the ports for you.
 
 ```
 bots/<name>/
-  Containerfile   FROM ${BASE_IMAGE} (ghcr.io/amaru-oss/amaru-light:latest)
+  Containerfile   FROM ${BASE_IMAGE} (ghcr.io/amaru-oss/amaru-light:nightly)
   amaru.yaml      daemon settings: state dir, web port, agents (codex, claude and bob)
   project.yaml    the project: repo, fork, intake label, checks, review
   README.md       what the bot does and what its image cannot run
@@ -85,7 +85,7 @@ Each bot has its own copy, because each image is built from its own
 folder. They are the same today; to change the instructions for every
 bot, change every copy. A bot can also point an agent at a different file.
 
-See [Setting the agent CLIs up](https://github.com/amaru-oss/amaru-light/blob/main/docs/configuration.md#setting-the-agent-clis-up)
+See the [daemon file reference](https://amaru-oss.github.io/docs/amaru-light/reference/daemon-file)
 in the Amaru Light docs.
 
 ## Adding a bot
@@ -114,6 +114,14 @@ a multi-arch manifest:
   `0.1.0-dev` and the rolling `early-access`);
 - a manual run rebuilds every bot, or the ones you name; run it after a
   new base image is published.
+
+The bots build on `ghcr.io/amaru-oss/amaru-light:nightly`, which
+Amaru Light publishes from its main branch on every push and every night;
+`latest` moves only on Amaru Light releases. A bot image keeps the base it
+was built with, so rebuild the bots (a manual run) to give them a newer
+nightly. To build one bot on a release instead, pass
+`--build-arg BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:<version>` (a
+release from after amaru-light#61, whose user is `amaru`).
 
 It uses the same settings as wanaku-ai/wanaku:
 

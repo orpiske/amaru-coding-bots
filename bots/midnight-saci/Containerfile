@@ -14,7 +14,7 @@
 # or pull quay.io/orpiske/amaru-light-midnight-saci:latest.
 # Run with GH_TOKEN already set in the shell:
 #   podman run -d --name amaru-light-midnight-saci -e GH_TOKEN -p 127.0.0.1:8767:8765 \
-#     -v amaru-light-midnight-saci:/home/mini-amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest
+#     -v amaru-light-midnight-saci:/home/amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest
 # Then, on the web interface's Agents page, install Codex (and any other
 # agent CLI you want) and sign it in. The image does not ship the CLIs; they
 # go to ~/.local on the home volume.
@@ -23,7 +23,7 @@
 # checks (`make image-check`) do not run here: the image has no browser and
 # no container runtime.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:latest
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
 
 FROM docker.io/library/node:22-trixie-slim AS node
 FROM ${BASE_IMAGE}
@@ -32,6 +32,12 @@ FROM ${BASE_IMAGE}
 ARG RUST_TOOLCHAIN=1.97.1
 
 USER root
+# Volumes from before the base image renamed its user (mini-amaru, now
+# amaru) hold absolute paths under /home/mini-amaru: the worktree of each
+# ticket and Git's worktree links. The same volume is now mounted on
+# /home/amaru, and this link keeps those paths working.
+RUN ln -s /home/amaru /home/mini-amaru
+
 RUN microdnf install -y --setopt=install_weak_deps=0 \
         bash bubblewrap cmake curl diffutils findutils gawk gcc gcc-c++ gzip make \
         procps-ng tar xz \
@@ -54,7 +60,7 @@ RUN git config --system credential.https://github.com.helper '' \
 ENV RUSTUP_HOME=/opt/rustup \
     CARGO_HOME=/opt/cargo \
     PATH=/opt/cargo/bin:/opt/kache/bin:$PATH
-RUN install -d -o mini-amaru -g mini-amaru /opt/rustup /opt/cargo
+RUN install -d -o amaru -g amaru /opt/rustup /opt/cargo
 
 # kache, the build cache for Rust (and C/C++): cargo runs every rustc through
 # it (RUSTC_WRAPPER, set below), so worktrees and tickets reuse each other's
@@ -75,15 +81,15 @@ RUN arch="$(uname -m)" \
     && curl -fsSL -o "/tmp/${tarball}" \
         "https://github.com/kunobi-ninja/kache/releases/download/v${KACHE_VERSION}/${tarball}" \
     && echo "${sum}  /tmp/${tarball}" | sha256sum -c - \
-    && install -d -o mini-amaru -g mini-amaru /opt/kache /opt/kache/bin \
+    && install -d -o amaru -g amaru /opt/kache /opt/kache/bin \
     && tar -xzf "/tmp/${tarball}" -C /opt/kache/bin --no-same-owner kache kache-engine \
-    && chown mini-amaru:mini-amaru /opt/kache/bin/kache /opt/kache/bin/kache-engine \
+    && chown amaru:amaru /opt/kache/bin/kache /opt/kache/bin/kache-engine \
     && rm "/tmp/${tarball}"
 
 # The daemon settings, at the path the base image's default command reads.
-COPY --chown=mini-amaru:mini-amaru amaru.yaml project.yaml agent-instructions.md /config/
+COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
 
-USER mini-amaru
+USER amaru
 RUN curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
     && sh /tmp/rustup-init.sh -y --no-modify-path --profile minimal \
         --default-toolchain "${RUST_TOOLCHAIN}" --component clippy,rustfmt \

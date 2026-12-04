@@ -102,7 +102,7 @@ export GH_TOKEN=<bot token>
 podman run -d --init --name amaru-light-<name> \
   -e GH_TOKEN \
   -p 127.0.0.1:<port>:8765 \
-  -v amaru-light-<name>:/home/mini-amaru:U \
+  -v amaru-light-<name>:/home/amaru:U \
   quay.io/<group>/amaru-light-<name>:latest
 ```
 
@@ -110,8 +110,19 @@ podman run -d --init --name amaru-light-<name> \
 in the command line or the history, and the volume never stores it. With
 Docker, drop `:U` and make sure the volume is owned by uid 1000.
 
-The volume holds the daemon state (`/home/mini-amaru/amaru`), the agent
+The volume holds the daemon state (`/home/amaru/amaru`), the agent
 CLIs and their logins. Keep it when you recreate the container for a new image.
+
+### Upgrading from a `mini-amaru` image
+
+Images built before amaru-light#61 ran as `mini-amaru`, with the volume on
+`/home/mini-amaru`. The current ones run as `amaru`, home `/home/amaru`.
+Keep the same volume and mount it on the new home: its contents are
+relative to the home, and the uid is still 1000. The images link
+`/home/mini-amaru` to `/home/amaru`, so the absolute paths that older state
+recorded (each ticket's worktree, Git's worktree links) keep working, and
+tickets in progress carry on. `amaru-bot run` picks the mount point from
+the image's `HOME`, so it does this by itself, for old and new images.
 
 ## Install and sign the agent in
 

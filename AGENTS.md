@@ -14,17 +14,26 @@ missing, rather than guess.
 
 ## Sources of truth
 
-Read these from the main branch of amaru-oss/amaru-light before you write a
-bot, with `gh api repos/amaru-oss/amaru-light/contents/<path> --jq .content | base64 -d`
-or a shallow clone into /tmp. When this file and those docs disagree,
+Read these before you write a bot. When this file and those docs disagree,
 follow the docs and say so in the pull request.
+
+The Amaru Light documentation is at
+<https://amaru-oss.github.io/docs/amaru-light>; read its pages with
+`curl -fsSL <url>`:
+
+- reference/daemon-file and reference/project-file: every key. Both YAML
+  files are checked strictly, and an unknown key fails at startup.
+- operate/run-in-container (derived images, login, verification) and
+  operate/github-access (fork or direct push, token, labels).
+
+From the main branch of amaru-oss/amaru-light, with
+`gh api repos/amaru-oss/amaru-light/contents/<path> --jq .content | base64 -d`
+or a shallow clone into /tmp:
 
 - docs/coding-bot-prompt.md: the full recipe for a bot. Follow its steps 1
   and 3 ("Inspect this project", "Write the files"); this file replaces
   steps 2, 4 and 5.
-- docs/configuration.md: every key. Both YAML files are checked strictly,
-  and an unknown key fails at startup.
-- docs/building-project-containers.md, docs/github-access.md.
+- examples/daemon.yaml and examples/project.yaml.
 - coding-bot/ in amaru-light, and the existing folders under `bots/` here:
   copy their shape.
 
@@ -53,7 +62,7 @@ follow the docs and say so in the pull request.
      `agent-instructions.md` copied unchanged from
      `bots/amaru-coding-bots/` into the new folder;
    - the same `review.reviewers`, `review.self: same_agent`;
-   - `state_dir: /home/mini-amaru/amaru`, `max_parallel: 1`,
+   - `state_dir: /home/amaru/amaru`, `max_parallel: 1`,
      `poll_interval: 60s`, `branch_prefix: feat/`.
 2. Inspect the target project: `git clone --depth 1 https://github.com/<owner>/<repo> /tmp/<repo>`.
    Read its AGENTS.md, CLAUDE.md, CONTRIBUTING, README, build manifests,
@@ -67,18 +76,21 @@ follow the docs and say so in the pull request.
    0.0.0.0:8765`, `EXPOSE 8765`). Each bot runs in its own container, so
    the host port is chosen at run time with `-p`; `make check` enforces it.
 4. Write `bots/<name>/`:
-   - `Containerfile`: `ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:latest`,
-     final stage `FROM ${BASE_IMAGE}`; the toolchain with `microdnf` (the
+   - `Containerfile`: `ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly`
+     (built from amaru-light's main branch; `latest` moves only on
+     releases), final stage `FROM ${BASE_IMAGE}`; right after `USER root`,
+     the `RUN ln -s /home/amaru /home/mini-amaru` block copied from
+     `bots/amaru-coding-bots/Containerfile`; the toolchain with `microdnf` (the
      base is Fedora Minimal) or from official images with `COPY --from=`;
      no agent CLI: Codex, Claude Code and IBM Bob are installed from the web
      interface's Agents page into the home volume (the base image has
-     Node.js and npm for that, and puts `/home/mini-amaru/.local/bin` first
+     Node.js and npm for that, and puts `/home/amaru/.local/bin` first
      on `PATH`; extend it with `ENV PATH=/opt/.../bin:$PATH` rather than
      replacing it), and `make check` fails on
      an image that installs one; Node.js only when the project needs it, in
      the version its CI uses; the gh Git credential helper; toolchains
-     under /opt owned by `mini-amaru`; `COPY --chown=mini-amaru:mini-amaru amaru.yaml project.yaml agent-instructions.md /config/`;
-     `USER mini-amaru`; a final RUN that prints every tool's version; and
+     under /opt owned by `amaru`; `COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/`;
+     `USER amaru`; a final RUN that prints every tool's version; and
      `EXPOSE 8765`. A header comment with the build and run commands, and a
      line saying to install and sign in the agent on the Agents page.
      Everything must install on both x86_64 and aarch64: no downloads of a
