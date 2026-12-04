@@ -14,6 +14,8 @@
 #   installed from the web interface's Agents page, into the home volume),
 #   and amaru.yaml defines an agent with driver codex, one with driver
 #   claude and one with driver bob;
+# - the image keeps the base image's user, amaru (home /home/amaru), and
+#   state_dir is inside that home, where the volume is mounted;
 # - the web interface listens on 0.0.0.0:8765 (web.listen) and the
 #   Containerfile EXPOSEs 8765: every bot uses the same container port, and
 #   the host port is picked at run time with -p.
@@ -74,6 +76,13 @@ for dir in bots/*/; do
         fi
     done
 
+    # The base image's user is amaru, home /home/amaru (amaru-light#61);
+    # mini-amaru no longer exists there. Only comments and the link that
+    # keeps old volumes' paths working may name it.
+    if grep -v '^[[:space:]]*#' "$cf" | grep -v '^RUN ln -s /home/amaru /home/mini-amaru$' | grep -q 'mini-amaru'; then
+        fail "$cf: the base image's user is amaru (home /home/amaru), not mini-amaru"
+    fi
+
     daemon=$dir/amaru.yaml
     project=$dir/project.yaml
     parsed=1
@@ -85,8 +94,11 @@ for dir in bots/*/; do
     done
     [ "$parsed" -eq 1 ] || continue
 
-    "$YQ" -e '.state_dir' "$daemon" >/dev/null 2>&1 \
-        || fail "$daemon: state_dir is missing"
+    state_dir=$("$YQ" '.state_dir // ""' "$daemon")
+    case "$state_dir" in
+        /home/amaru/?*) ;;
+        *) fail "$daemon: state_dir must be inside the home volume, under /home/amaru/ (got '$state_dir')" ;;
+    esac
     "$YQ" -e '.projects[] | select(. == "project.yaml")' "$daemon" >/dev/null 2>&1 \
         || fail "$daemon: projects must list project.yaml"
 
