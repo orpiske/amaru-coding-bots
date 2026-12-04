@@ -83,8 +83,11 @@ For images built with `make build`, set
 `image = localhost/amaru-light-{bot}:dev`, or set it for one bot only with
 `<name>.image = ...`; `amaru-bot run <name> --image <image>` overrides it
 once. `--port <port>` picks a host port and keeps it for the bot, and
-`amaru-bot forget <name>` releases it. `amaru-bot run <name> --pull` pulls
-a new image first; `amaru-bot restart <name> --pull` replaces a running bot.
+`amaru-bot forget <name>` releases it. To run a release or the early-access
+build instead of `latest`, put its tag in the image, such as
+`image = quay.io/<group>/amaru-light-{bot}:0.1.0` or `:early-access`.
+`amaru-bot run <name> --pull` pulls a new image first; `amaru-bot restart
+<name> --pull` replaces a running bot.
 
 The token goes to the runtime through its environment, never its command
 line, and `amaru-bot` never prints it. It does not read `GH_TOKEN` from your

@@ -108,6 +108,10 @@ a multi-arch manifest:
 - pull requests build the bots they change, and push nothing;
 - pushes to `main` push the bots they change as `latest` and the commit
   SHA (a `ci-*` branch pushes its branch name);
+- pushing a version tag builds every bot and pushes it under that
+  version, and never as `latest`: `0.1.0` is a release (tag `0.1.0`), and
+  `0.1.0-dev` or any other `X.Y.Z-<label>` is early access (tags
+  `0.1.0-dev` and the rolling `early-access`);
 - a manual run rebuilds every bot, or the ones you name; run it after a
   new base image is published.
 

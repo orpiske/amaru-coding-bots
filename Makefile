@@ -12,6 +12,7 @@ check:
 	@if command -v shellcheck >/dev/null; then shellcheck $(SHELL_SCRIPTS); fi
 	tests/amaru-bot.sh
 	tests/install.sh
+	tests/image-tags.sh
 
 # Build one bot locally: make build BOT=wanaku [RUNTIME=docker]
 RUNTIME ?= podman
