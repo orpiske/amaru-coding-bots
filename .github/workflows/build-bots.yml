@@ -8,8 +8,13 @@ name: Build bots
 # - Pushes to main (and to ci-* branches) build and push the bots they
 #   change. A change outside bots/ that can affect every image (this
 #   workflow, the detection script) rebuilds all of them.
+# - Pushing a version tag builds and pushes every bot under that version:
+#   X.Y.Z (a release, for example 0.1.0) pushes the tag X.Y.Z, and
+#   X.Y.Z-<label> (early access, for example 0.1.0-dev) pushes X.Y.Z-<label>
+#   and the rolling `early-access` tag. Neither touches `latest`.
 # - Run it by hand (workflow_dispatch) to rebuild all bots, or the ones you
-#   name, for example after a new base image is published.
+#   name, for example after a new base image is published. Run from a
+#   version tag, it publishes that version again.
 #
 # Settings, the same names as wanaku-ai/wanaku uses:
 #   vars.CONTAINER_REGISTRY   registry host       (default quay.io)
@@ -19,9 +24,10 @@ name: Build bots
 # Without the secrets the images are built but not pushed.
 #
 # Images: $CONTAINER_REGISTRY/$CONTAINER_GROUP/amaru-light-<bot>:<tag>, where
-# <tag> is `latest` on main and the branch name elsewhere, plus the commit
-# SHA. The architecture images are pushed as <tag>-x86_64 and <tag>-aarch64,
-# then combined into the manifest list <tag>, as in wanaku.
+# <tag> is `latest` on main, the branch name on other branches, and the
+# version on a tag (scripts/image-tags.sh), plus the commit SHA. The
+# architecture images are pushed as <tag>-x86_64 and <tag>-aarch64, then
+# combined into the manifest list <tag>, as in wanaku.
 
 on:
   workflow_dispatch:
@@ -34,6 +40,10 @@ on:
     branches:
       - main
       - ci-*
+    # Version tags; path filters do not apply to tag pushes.
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
     paths-ignore:
       - '**.md'
       - docs/**
@@ -58,8 +68,6 @@ concurrency:
 env:
   CONTAINER_REGISTRY: ${{ vars.CONTAINER_REGISTRY || 'quay.io' }}
   CONTAINER_GROUP: ${{ vars.CONTAINER_GROUP || 'orpiske' }}
-  # main pushes latest; any other branch (ci-*) pushes its own name.
-  IMAGE_TAG: ${{ github.ref_name == 'main' && 'latest' || github.ref_name }}
   IMAGE_PREFIX: amaru-light-
   PUBLISH: ${{ github.event_name != 'pull_request' }}
 
@@ -77,6 +85,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       bots: ${{ steps.detect.outputs.bots }}
+      # The main tag (the architecture images use it) and every tag to push.
+      tag: ${{ steps.tags.outputs.tag }}
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -85,23 +96,37 @@ jobs:
         id: detect
         env:
           EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
           INPUT_BOTS: ${{ inputs.bots }}
           BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          case "$EVENT" in
-            workflow_dispatch)
+          case "$REF_TYPE:$EVENT" in
+            tag:push) bots=$(scripts/changed-bots.sh --all) ;;
+            *:workflow_dispatch)
               if [ -n "$INPUT_BOTS" ]; then
                 # shellcheck disable=SC2086 # one argument per bot name
                 bots=$(scripts/changed-bots.sh --only $INPUT_BOTS)
               else
                 bots=$(scripts/changed-bots.sh --all)
               fi ;;
-            pull_request) bots=$(scripts/changed-bots.sh "$PR_BASE" "$GITHUB_SHA") ;;
+            *:pull_request) bots=$(scripts/changed-bots.sh "$PR_BASE" "$GITHUB_SHA") ;;
             *)            bots=$(scripts/changed-bots.sh "$BEFORE" "$GITHUB_SHA") ;;
           esac
           echo "Bots to build: $bots"
           echo "bots=$bots" >> "$GITHUB_OUTPUT"
+
+      - name: Image tags
+        id: tags
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tags=$(scripts/image-tags.sh "$REF_TYPE" "$REF_NAME" | tr '\n' ' ')
+          tags=${tags% }
+          echo "Image tags: $tags"
+          echo "tag=${tags%% *}" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build ${{ matrix.bot }} (${{ matrix.arch }})
@@ -123,14 +148,20 @@ jobs:
       QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
       BOT: ${{ matrix.bot }}
       ARCH: ${{ matrix.arch }}
+      IMAGE_TAG: ${{ needs.detect.outputs.tag }}
+      # The version label, on version tags only.
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Build the image
         run: |
-          docker build -f "bots/$BOT/Containerfile" \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+          set -- --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          if [ -n "$VERSION" ]; then
+            set -- "$@" --label "org.opencontainers.image.version=$VERSION"
+          fi
+          docker build -f "bots/$BOT/Containerfile" "$@" \
             -t "localhost/$IMAGE_PREFIX$BOT:ci" "bots/$BOT"
 
       - name: Login to Container Registry
@@ -164,6 +195,8 @@ jobs:
       QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
       QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
       BOT: ${{ matrix.bot }}
+      IMAGE_TAG: ${{ needs.detect.outputs.tag }}
+      IMAGE_TAGS: ${{ needs.detect.outputs.tags }}
     steps:
       - name: Login to Container Registry
         if: env.QUAY_USERNAME != '' && env.QUAY_PASSWORD != ''
@@ -179,5 +212,6 @@ jobs:
           podman manifest create "$image:$IMAGE_TAG" \
             "docker://$image:$IMAGE_TAG-x86_64" \
             "docker://$image:$IMAGE_TAG-aarch64"
-          podman manifest push --all "$image:$IMAGE_TAG" "docker://$image:$IMAGE_TAG"
-          podman manifest push --all "$image:$IMAGE_TAG" "docker://$image:$GITHUB_SHA"
+          for tag in $IMAGE_TAGS "$GITHUB_SHA"; do
+            podman manifest push --all "$image:$IMAGE_TAG" "docker://$image:$tag"
+          done
