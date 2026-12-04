@@ -17,19 +17,25 @@
 #   export GH_TOKEN=<orp-bot token>
 #   podman run -d --name amaru-light-amaru-coding-bots -e GH_TOKEN \
 #     -p 127.0.0.1:8768:8765 \
-#     -v amaru-light-amaru-coding-bots:/home/mini-amaru:U \
+#     -v amaru-light-amaru-coding-bots:/home/amaru:U \
 #     localhost/amaru-light-amaru-coding-bots:dev
 #
 # Then, on the web interface's Agents page, install Codex (and any other
 # agent CLI you want) and sign it in. The image does not ship the CLIs; they
 # go to ~/.local on the home volume.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:latest
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
 
 
 FROM ${BASE_IMAGE}
 
 USER root
+# Volumes from before the base image renamed its user (mini-amaru, now
+# amaru) hold absolute paths under /home/mini-amaru: the worktree of each
+# ticket and Git's worktree links. The same volume is now mounted on
+# /home/amaru, and this link keeps those paths working.
+RUN ln -s /home/amaru /home/mini-amaru
+
 # make and yq run `make check`; ShellCheck lints the
 # scripts. bubblewrap is Codex's sandbox, which it wants installed even when
 # bypassed.
@@ -44,9 +50,9 @@ RUN git config --system credential.https://github.com.helper '' \
     && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
 
 # The daemon settings, at the path the base image's default command reads.
-COPY --chown=mini-amaru:mini-amaru amaru.yaml project.yaml agent-instructions.md /config/
+COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
 
-USER mini-amaru
+USER amaru
 RUN make --version | head -n 1 \
     && yq --version \
     && shellcheck --version | head -n 2 \

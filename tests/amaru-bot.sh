@@ -34,6 +34,13 @@ case "$1" in
             *amaru-bot.bot*) echo "${n#amaru-light-}" ;;
             *Config.Image*) echo "$image"; echo "started:   now" ;;
         esac ;;
+    image)
+        # image inspect --format <format> <image>: the HOME in $FAKE_DIR/homes
+        # ("<image> <home>" lines); an image not listed is not there.
+        [ -f "$FAKE_DIR/homes" ] || exit 1
+        home=$(awk -v i="$5" '$1 == i { print $2 }' "$FAKE_DIR/homes")
+        [ -n "$home" ] || exit 1
+        printf 'PATH=/usr/bin\nHOME=%s\n' "$home" ;;
     ps)
         for f in "$c"/*; do [ -f "$f" ] && basename "$f"; done; true ;;
     run)
@@ -91,7 +98,7 @@ chmod 600 "$AMARU_BOT_CONFIG"
 o=$(out run midnight-saci)
 check "first bot gets the first port" test "$o" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
 check "the bot gets the configured token, not the shell's" grep -qx "GH_TOKEN=$TOKEN" "$work/env.amaru-light-midnight-saci"
-check "run passes the command line the bot needs" grep -q -- "run --rm -d --init --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -v amaru-light-midnight-saci:/home/mini-amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
+check "run passes the command line the bot needs" grep -q -- "run --rm -d --init --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -v amaru-light-midnight-saci:/home/amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
 
 o=$(out run midnight-saci)
 check "a running bot is not started twice" test "$o" = "midnight-saci is already running on http://127.0.0.1:18766"
@@ -104,6 +111,12 @@ check "--port of another bot is refused" fails run rhaf-portal-core --port 18766
 check "a busy --port is refused" fails run rhaf-portal-core --port 18767
 o=$(out run rhaf-portal-core --port 19000 --image localhost/x:1)
 check "--port and --image are used" test "$o" = "Started rhaf-portal-core on http://127.0.0.1:19000 (localhost/x:1)"
+check "the volume goes on /home/amaru when the image does not say" grep -q -- "-v amaru-light-rhaf-portal-core:/home/amaru:U localhost/x:1" "$work/argv"
+
+echo "localhost/old:1 /home/mini-amaru" > "$work/homes"
+o=$(out run camel --image localhost/old:1)
+check "an image from before the user rename keeps its home" grep -q -- "-v amaru-light-camel:/home/mini-amaru:U localhost/old:1" "$work/argv"
+out stop camel >/dev/null
 
 o=$(out status)
 check "status lists the running bots" has "$o" "^wanaku  *http://127.0.0.1:18768  *localhost/amaru-light-wanaku:dev"

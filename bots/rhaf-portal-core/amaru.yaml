@@ -1,4 +1,4 @@
-state_dir: /home/mini-amaru/amaru
+state_dir: /home/amaru/amaru
 bot_login: orp-bot
 poll_interval: 60s
 max_parallel: 1
