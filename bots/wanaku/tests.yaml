@@ -26,6 +26,9 @@ checks:
   - name: full-integration-test
     run: /config/github-tests.sh --repo-input wanaku_repo --ref-input wanaku_branch --ref branch orp-bot/wanaku-tests full-integration-test.yml wanaku-ai/wanaku
     timeout: 120m
+    # Waits on a GitHub Actions run: frees the worker slot meanwhile, and a
+    # failure is not run again as a possible flake.
+    remote: true
 max_fix_rounds: 3
 
 review:
