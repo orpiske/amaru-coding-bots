@@ -14,6 +14,7 @@
 #   amaru-bot amaru <bot> <args>...    run `amaru -c /config/amaru.yaml <args>`
 #                                      in the bot (doctor, claim, status, ...)
 #   amaru-bot forget <bot>             release the bot's host port
+#   amaru-bot token <bot>              print the token the bot's web page asks for
 #   amaru-bot config                   show the settings (never the token)
 #
 # A bot named <bot> runs as the container amaru-light-<bot>, with the volume
@@ -33,15 +34,24 @@
 #   runtime = podman                       # or docker
 #   bind = 127.0.0.1                       # host address of the web ports
 #   first_port = 8766                      # the first port to hand out
+#   web_token = <the web page's token>     # optional, see below
+#   web_token_command = pass show my-bot-web  # instead of web_token
 #
 # Any key can be set for one bot by prefixing it with the bot's name, such
 # as `midnight-saci.image = localhost/amaru-light-midnight-saci:dev`.
 # AMARU_BOT_GH_TOKEN overrides the token. GH_TOKEN in your shell is never
 # used: it is likely your own token, not the bot's.
 #
-# The token reaches the container through the environment of the runtime
-# (`-e GH_TOKEN` with no value), never through its command line, and this
-# script never prints it.
+# The web page and its API ask for a token. With web_token set, the bot
+# gets it as AMARU_WEB_TOKEN; without it, the bot makes one at its first
+# start and keeps it in its volume. `amaru-bot token <bot>` prints either.
+# AMARU_BOT_WEB_TOKEN overrides web_token; AMARU_WEB_TOKEN in your shell is
+# never used.
+#
+# The tokens reach the container through the environment of the runtime
+# (`-e GH_TOKEN` with no value), never through its command line. This
+# script never prints the GitHub token, and prints the web token only for
+# `amaru-bot token`.
 set -eu
 
 PROG=amaru-bot
@@ -138,6 +148,22 @@ load_token() {
         fi
     fi
     [ -n "$TOKEN" ] || die "no GitHub token for $BOT: set gh_token in $CONFIG (or run: $PROG init)"
+}
+
+# Sets WEB_TOKEN to the configured web token, or to nothing: then the bot
+# makes its own. Never prints it.
+load_web_token() {
+    WEB_TOKEN=${AMARU_BOT_WEB_TOKEN:-}
+    if [ -z "$WEB_TOKEN" ]; then
+        WEB_TOKEN=$(cfg web_token)
+    fi
+    if [ -z "$WEB_TOKEN" ]; then
+        token_cmd=$(cfg web_token_command)
+        if [ -n "$token_cmd" ]; then
+            WEB_TOKEN=$(sh -c "$token_cmd" </dev/null) || die "web_token_command failed"
+            WEB_TOKEN=$(printf '%s' "$WEB_TOKEN" | head -n 1 | tr -d '[:space:]')
+        fi
+    fi
 }
 
 # --- names ----------------------------------------------------------------
@@ -338,6 +364,7 @@ cmd_run() {
 
     image=$(image_for_bot)
     load_token
+    load_web_token
 
     lock
     pick_port
@@ -361,7 +388,14 @@ cmd_run() {
     esac
 
     # GH_TOKEN is set for the runtime only, and `-e GH_TOKEN` copies it from
-    # there: the token is not in any command line.
+    # there: the token is not in any command line. The same goes for
+    # AMARU_WEB_TOKEN, which is left unset (and so not passed) when no web
+    # token is configured.
+    if [ -n "$WEB_TOKEN" ]; then
+        export AMARU_WEB_TOKEN="$WEB_TOKEN"
+    else
+        unset AMARU_WEB_TOKEN
+    fi
     # --init: a small init runs as process 1 and reaps the processes the
     # agents leave behind. Images before amaru-light#56 do not reap them
     # themselves, and zombie gh and git processes pile up.
@@ -371,6 +405,7 @@ cmd_run() {
         --label "amaru-bot.port=$PORT" \
         -p "$BIND:$PORT:$CONTAINER_PORT" \
         -e GH_TOKEN \
+        -e AMARU_WEB_TOKEN \
         -v "$volume" \
         "$image" >/dev/null; then
         die "could not start $BOT from $image"
@@ -498,6 +533,31 @@ cmd_forget() {
     echo "Released the port of $BOT (its volume $NAME is kept)"
 }
 
+cmd_token() {
+    set_bot "${1:-}"
+    load_web_token
+    if [ -n "$WEB_TOKEN" ]; then
+        printf '%s\n' "$WEB_TOKEN"
+        return 0
+    fi
+    load_runtime
+    [ "$(container_state)" = running ] || die "$BOT is not running"
+    # The bot made its token in its state directory: `state_dir` of its
+    # daemon file, or /data without one. A relative state_dir is relative
+    # to the daemon file.
+    # shellcheck disable=SC2016 # expanded in the container
+    "$RUNTIME" exec "$NAME" sh -c '
+        f=/config/amaru.yaml
+        d=$(sed -n "s/^state_dir:[[:space:]]*\([^[:space:]#]*\).*/\1/p" "$f" 2>/dev/null | head -n 1)
+        case "$d" in
+            "") d=/data ;;
+            /*) ;;
+            *) d=/config/$d ;;
+        esac
+        cat "$d/web-token"' \
+        || die "$BOT has no web token yet (images before amaru-light#76 need none)"
+}
+
 cmd_config() {
     echo "config:     $CONFIG$([ -f "$CONFIG" ] || echo ' (missing)')"
     echo "ports:      $PORTS"
@@ -513,6 +573,15 @@ cmd_config() {
         echo "gh_token:   from gh_token_command"
     else
         echo "gh_token:   not set"
+    fi
+    if [ -n "${AMARU_BOT_WEB_TOKEN:-}" ]; then
+        echo "web_token:  set (AMARU_BOT_WEB_TOKEN)"
+    elif [ -n "$(cfg web_token)" ]; then
+        echo "web_token:  set"
+    elif [ -n "$(cfg web_token_command)" ]; then
+        echo "web_token:  from web_token_command"
+    else
+        echo "web_token:  made by each bot (see: $PROG token <bot>)"
     fi
     check_config_mode
 }
@@ -530,6 +599,7 @@ case "$cmd" in
     list|ls) cmd_list ;;
     amaru) cmd_amaru "$@" ;;
     forget) cmd_forget "$@" ;;
+    token) cmd_token "$@" ;;
     config) cmd_config ;;
     -h|--help|help) show_help ;;
     *) echo "$PROG: unknown command: $cmd" >&2; usage ;;
