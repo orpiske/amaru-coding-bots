@@ -62,6 +62,7 @@ amaru-bot list               # every bot, its port and its state
 amaru-bot status             # the running bots and their addresses
 amaru-bot logs <name> -f
 amaru-bot amaru <name> doctor
+amaru-bot token <name>       # the token the web page asks for
 amaru-bot stop <name>        # or --all; the volume and the port are kept
 ```
 
@@ -77,6 +78,7 @@ image = quay.io/<group>/amaru-light-{bot}:latest
 runtime = podman                            # or docker
 bind = 127.0.0.1
 first_port = 8766
+web_token = <web token>                     # optional; or: web_token_command = ...
 ```
 
 For images built with `make build`, set
@@ -95,6 +97,13 @@ shell, which is most likely your own token; set `AMARU_BOT_GH_TOKEN` to
 override the config for one run. Ports are recorded in
 `~/.local/state/amaru-bot/ports`.
 
+The web page and its API ask for a token. With `web_token` set, every bot
+(or one, with `<name>.web_token`) gets it as `AMARU_WEB_TOKEN`, the same
+way as the GitHub token, and `AMARU_BOT_WEB_TOKEN` overrides it for one
+run. Without it, each bot makes its own token at its first start, prints
+it in its log and keeps it in its volume (`/home/amaru/amaru/web-token`);
+`amaru-bot token <name>` prints the token of either kind.
+
 ## Run by hand
 
 ```sh
@@ -109,6 +118,9 @@ podman run -d --init --name amaru-light-<name> \
 `-e GH_TOKEN` with no value copies the token from the shell, so it is not
 in the command line or the history, and the volume never stores it. With
 Docker, drop `:U` and make sure the volume is owned by uid 1000.
+
+Add `-e AMARU_WEB_TOKEN` the same way to choose the web token; without it
+the bot makes one and prints it in `podman logs amaru-light-<name>`.
 
 The volume holds the daemon state (`/home/amaru/amaru`), the agent
 CLIs and their logins. Keep it when you recreate the container for a new image.
@@ -127,9 +139,11 @@ the image's `HOME`, so it does this by itself, for old and new images.
 ## Install and sign the agent in
 
 The images do not ship the agent CLIs. Once, on the web interface's
-Agents page (`http://127.0.0.1:<port>`), press **Install** for the agent
-the bot uses: it runs `npm install --global <package>` into `~/.local` on
-the home volume, then the agent's `setup` steps. Then sign it in there, or:
+Agents > Runtimes page (`http://127.0.0.1:<port>`, with the web token),
+press **Install** for the agent the bot uses: it runs
+`npm install --global <package>` into `~/.local` on the home volume, then
+the agent's `setup` steps. Then sign its default account in on the
+Agents > Accounts page, or:
 
 ```sh
 podman exec -it amaru-light-<name> codex login --device-auth
@@ -138,7 +152,12 @@ podman exec -it amaru-light-<name> claude auth login
 
 **Update** on the same page upgrades the CLI. Until the agent is installed
 and signed in, the bot takes no work. For IBM Bob, run the container with
-your own key as `-e BOB_API_KEY`; installing it accepts IBM's license.
+your own key as `-e BOB_API_KEY`, or store it as the `BOB_API_KEY` secret
+on the Settings page; installing it accepts IBM's license.
+
+Use the runtimes' default accounts. An account added on the Accounts page
+signs in to its own directory in the state directory, and neither the
+`setup` steps (the plugins) nor `agent-instructions.md` reach it.
 
 Optionally give the bot's commits its identity:
 

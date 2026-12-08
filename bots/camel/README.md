@@ -9,7 +9,7 @@ The image uses Eclipse Temurin 21 from Camel's required
 [PR build job](https://github.com/apache/camel/blob/main/.github/workflows/pr-build-main.yml),
 and Maven 3.9.16 from Camel's
 [wrapper configuration](https://github.com/apache/camel/blob/main/.mvn/wrapper/maven-wrapper.properties).
-The agent CLIs come from the Agents page. Fedora's `ncurses-libs` supplies
+The agent CLIs come from the Agents > Runtimes page. Fedora's `ncurses-libs` supplies
 the terminal library installed by Camel's PR workflow.
 
 The 60-minute check builds Camel Core and its Maven reactor dependencies and
@@ -34,5 +34,5 @@ when selecting tickets for the bot: assign and transition each ticket by
 hand, since the bot has no Jira token to do it. It reads public Jira
 tickets anonymously and Jira comments are disabled. See
 [Running a bot](../../docs/running-a-bot.md) for the GitHub token, then
-install and sign in Claude Code on the web interface's Agents page. The
+install and sign in Claude Code on the web interface's Agents > Runtimes page. The
 container listens on port 8765.

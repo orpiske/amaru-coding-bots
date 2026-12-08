@@ -12,7 +12,7 @@ one issue.
 
 - Repository: `orpiske/midnight-saci` (fork `orp-bot/midnight-saci`,
   branches `feat/...`)
-- Agent: Codex (install it on the Agents page; Claude Code and IBM Bob are
+- Agent: Codex (install it on the Agents > Runtimes page; Claude Code and IBM Bob are
   defined too, set `agent: claude` or `agent: bob` in `project.yaml` to
   switch)
 - Checks:
