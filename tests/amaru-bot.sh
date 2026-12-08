@@ -62,7 +62,7 @@ case "$1" in
     stop) rm -f "$c/$2" ;;
     rm) rm -f "$c/$2" ;;
     logs) echo "logs of $*" ;;
-    exec) case "$*" in *web-token*) echo made-web-token ;; *) echo "exec $*" ;; esac ;;
+    exec) case "$*" in *web-token*) [ -f "$FAKE_DIR/no-token" ] && exit 1; echo made-web-token ;; *) echo "exec $*" ;; esac ;;
     pull) ;;
 esac
 FAKE
@@ -84,6 +84,7 @@ check() { # check <description> <command>...
 out() { "$BIN" "$@" 2>&1; }
 fails() { ! "$BIN" "$@" >/dev/null 2>&1; }
 has() { printf "%s\n" "$1" | grep -q -- "$2"; }
+first() { printf "%s\n" "$1" | head -n 1; }
 not_in() { ! grep -q -- "$1" "$2"; }
 
 check "run without a token fails" fails run midnight-saci
@@ -97,7 +98,8 @@ CFG
 chmod 600 "$AMARU_BOT_CONFIG"
 
 o=$(out run midnight-saci)
-check "first bot gets the first port" test "$o" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
+check "first bot gets the first port" test "$(first "$o")" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
+check "run prints the web token the bot made" has "$o" "^Web token: made-web-token$"
 check "the bot gets the configured token, not the shell's" grep -qx "GH_TOKEN=$TOKEN" "$work/env.amaru-light-midnight-saci"
 check "run passes the command line the bot needs" grep -q -- "run --rm -d --init --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -e AMARU_WEB_TOKEN -v amaru-light-midnight-saci:/home/amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
 
@@ -106,12 +108,12 @@ check "a running bot is not started twice" test "$o" = "midnight-saci is already
 
 echo 18767 > "$work/busy"
 o=$(out run wanaku)
-check "the next bot skips taken and busy ports and uses its own image" test "$o" = "Started wanaku on http://127.0.0.1:18768 (localhost/amaru-light-wanaku:dev)"
+check "the next bot skips taken and busy ports and uses its own image" test "$(first "$o")" = "Started wanaku on http://127.0.0.1:18768 (localhost/amaru-light-wanaku:dev)"
 
 check "--port of another bot is refused" fails run rhaf-portal-core --port 18766
 check "a busy --port is refused" fails run rhaf-portal-core --port 18767
 o=$(out run rhaf-portal-core --port 19000 --image localhost/x:1)
-check "--port and --image are used" test "$o" = "Started rhaf-portal-core on http://127.0.0.1:19000 (localhost/x:1)"
+check "--port and --image are used" test "$(first "$o")" = "Started rhaf-portal-core on http://127.0.0.1:19000 (localhost/x:1)"
 check "the volume goes on /home/amaru when the image does not say" grep -q -- "-v amaru-light-rhaf-portal-core:/home/amaru:U localhost/x:1" "$work/argv"
 
 echo "localhost/old:1 /home/mini-amaru" > "$work/homes"
@@ -125,13 +127,13 @@ check "status lists the running bots" has "$o" "^wanaku  *http://127.0.0.1:18768
 o=$(out stop midnight-saci)
 check "stop stops the bot" test "$o" = "Stopped midnight-saci"
 o=$(out run midnight-saci)
-check "a bot keeps its port across runs" test "$o" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
+check "a bot keeps its port across runs" test "$(first "$o")" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
 
 o=$(out list)
 check "list shows ports and states" has "$o" "^rhaf-portal-core  *19000  *running"
 
 o=$(out restart wanaku)
-check "restart runs the bot again on its port" test "$o" = "Started wanaku on http://127.0.0.1:18768 (localhost/amaru-light-wanaku:dev)"
+check "restart runs the bot again on its port" test "$(first "$o")" = "Started wanaku on http://127.0.0.1:18768 (localhost/amaru-light-wanaku:dev)"
 
 check "forget refuses a running bot" fails forget wanaku
 out stop --all >/dev/null
@@ -153,6 +155,8 @@ out run midnight-saci >/dev/null
 check "gh_token_command gives the token" grep -qx "GH_TOKEN=cmd-token" "$work/env.amaru-light-midnight-saci"
 
 check "without web_token the bot makes its own" grep -qx "AMARU_WEB_TOKEN=unset" "$work/env.amaru-light-midnight-saci"
+o=$(out status midnight-saci)
+check "status of a bot prints its web token" has "$o" "^token:     made-web-token$"
 o=$(out token midnight-saci)
 check "token reads the token the bot made" test "$o" = made-web-token
 o=$(out config)
@@ -160,9 +164,16 @@ check "config says each bot makes its web token" has "$o" "^web_token:  made by 
 out stop midnight-saci >/dev/null
 check "token of a stopped bot without web_token fails" fails token midnight-saci
 
+touch "$work/no-token"
+o=$(AMARU_BOT_TOKEN_WAIT=0 out run midnight-saci)
+check "run says when the bot has no web token yet" has "$o" "^Web token: not there yet"
+out stop midnight-saci >/dev/null
+rm "$work/no-token"
+
 echo "web_token = configured-web-token" >> "$AMARU_BOT_CONFIG"
-out run midnight-saci >/dev/null
+o=$(out run midnight-saci)
 check "the bot gets the configured web token, not the shell's" grep -qx "AMARU_WEB_TOKEN=configured-web-token" "$work/env.amaru-light-midnight-saci"
+check "run prints the configured web token" has "$o" "^Web token: configured-web-token$"
 o=$(out token midnight-saci)
 check "token prints the configured web token" test "$o" = configured-web-token
 out stop midnight-saci >/dev/null
