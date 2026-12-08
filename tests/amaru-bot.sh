@@ -15,6 +15,7 @@ export FAKE_DIR="$work"
 export PATH="$work/bin:$PATH"
 # A token in the shell must never reach a bot.
 export GH_TOKEN=personal-token-must-not-be-used
+export AMARU_WEB_TOKEN=personal-web-token-must-not-be-used
 TOKEN=bot-token-0123456789
 
 # The fake runtime: one file per container, holding "state port image".
@@ -55,13 +56,13 @@ case "$1" in
                 *) image=$1; shift ;;
             esac
         done
-        printf 'GH_TOKEN=%s\n' "${GH_TOKEN:-}" > "$FAKE_DIR/env.$name"
+        printf 'GH_TOKEN=%s\nAMARU_WEB_TOKEN=%s\n' "${GH_TOKEN:-}" "${AMARU_WEB_TOKEN-unset}" > "$FAKE_DIR/env.$name"
         echo "running $port $image" > "$c/$name"
         echo 0123abcd ;;
     stop) rm -f "$c/$2" ;;
     rm) rm -f "$c/$2" ;;
     logs) echo "logs of $*" ;;
-    exec) echo "exec $*" ;;
+    exec) case "$*" in *web-token*) echo made-web-token ;; *) echo "exec $*" ;; esac ;;
     pull) ;;
 esac
 FAKE
@@ -98,7 +99,7 @@ chmod 600 "$AMARU_BOT_CONFIG"
 o=$(out run midnight-saci)
 check "first bot gets the first port" test "$o" = "Started midnight-saci on http://127.0.0.1:18766 (quay.io/orpiske/amaru-light-midnight-saci:latest)"
 check "the bot gets the configured token, not the shell's" grep -qx "GH_TOKEN=$TOKEN" "$work/env.amaru-light-midnight-saci"
-check "run passes the command line the bot needs" grep -q -- "run --rm -d --init --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -v amaru-light-midnight-saci:/home/amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
+check "run passes the command line the bot needs" grep -q -- "run --rm -d --init --name amaru-light-midnight-saci --label amaru-bot.bot=midnight-saci --label amaru-bot.port=18766 -p 127.0.0.1:18766:8765 -e GH_TOKEN -e AMARU_WEB_TOKEN -v amaru-light-midnight-saci:/home/amaru:U quay.io/orpiske/amaru-light-midnight-saci:latest" "$work/argv"
 
 o=$(out run midnight-saci)
 check "a running bot is not started twice" test "$o" = "midnight-saci is already running on http://127.0.0.1:18766"
@@ -151,11 +152,29 @@ sed -i.bak "s/^gh_token = .*/gh_token_command = printf '%s\\\\n' cmd-token/" "$A
 out run midnight-saci >/dev/null
 check "gh_token_command gives the token" grep -qx "GH_TOKEN=cmd-token" "$work/env.amaru-light-midnight-saci"
 
+check "without web_token the bot makes its own" grep -qx "AMARU_WEB_TOKEN=unset" "$work/env.amaru-light-midnight-saci"
+o=$(out token midnight-saci)
+check "token reads the token the bot made" test "$o" = made-web-token
+o=$(out config)
+check "config says each bot makes its web token" has "$o" "^web_token:  made by each bot"
+out stop midnight-saci >/dev/null
+check "token of a stopped bot without web_token fails" fails token midnight-saci
+
+echo "web_token = configured-web-token" >> "$AMARU_BOT_CONFIG"
+out run midnight-saci >/dev/null
+check "the bot gets the configured web token, not the shell's" grep -qx "AMARU_WEB_TOKEN=configured-web-token" "$work/env.amaru-light-midnight-saci"
+o=$(out token midnight-saci)
+check "token prints the configured web token" test "$o" = configured-web-token
+out stop midnight-saci >/dev/null
+AMARU_BOT_WEB_TOKEN=override-web-token out run midnight-saci >/dev/null
+check "AMARU_BOT_WEB_TOKEN overrides web_token" grep -qx "AMARU_WEB_TOKEN=override-web-token" "$work/env.amaru-light-midnight-saci"
+out stop midnight-saci >/dev/null
+
 chmod 644 "$AMARU_BOT_CONFIG"
 o=$(out config)
 check "a readable config file is warned about" has "$o" "can be read by others"
 
-check "no token is ever in a command line" not_in "$TOKEN\|override-token\|cmd-token\|personal-token" "$work/argv"
+check "no token is ever in a command line" not_in "$TOKEN\|override-token\|cmd-token\|personal-token\|personal-web-token\|configured-web-token\|override-web-token" "$work/argv"
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures test(s) failed"
