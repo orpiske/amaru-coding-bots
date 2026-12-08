@@ -11,7 +11,7 @@
 #   project has a repo, an intake label or assignee, and checks;
 # - no image ships an agent CLI: the Containerfile does not install
 #   @openai/codex, @anthropic-ai/claude-code or @ibm/bob (they are
-#   installed from the web interface's Agents page, into the home volume),
+#   installed from the web interface's Agents > Runtimes page, into the home volume),
 #   and amaru.yaml defines an agent with driver codex, one with driver
 #   claude and one with driver bob;
 # - the image keeps the base image's user, amaru (home /home/amaru), and
@@ -69,10 +69,10 @@ for dir in bots/*/; do
         || fail "$cf: must COPY amaru.yaml project.yaml /config/"
     # No image ships an agent CLI: their licenses differ, and IBM Bob's
     # grants no right to redistribute it. They are installed from the
-    # web interface's Agents page instead.
+    # web interface's Agents > Runtimes page instead.
     for pkg in @openai/codex @anthropic-ai/claude-code @ibm/bob; do
         if grep -q "$pkg" "$cf"; then
-            fail "$cf: must not install $pkg (agent CLIs are installed from the Agents page)"
+            fail "$cf: must not install $pkg (agent CLIs are installed from the Agents > Runtimes page)"
         fi
     done
 
@@ -105,6 +105,12 @@ for dir in bots/*/; do
     for driver in codex claude bob; do
         "$YQ" -e ".agents[] | select(.driver == \"$driver\")" "$daemon" >/dev/null 2>&1 \
             || fail "$daemon: needs an agent with driver $driver (every bot defines Codex, Claude Code and IBM Bob)"
+    done
+    # amaru-light#72: a runtime names no model, and the daemon refuses to
+    # start when one does. The model is set on an agent profile instead.
+    with_model=$("$YQ" '.agents // {} | to_entries | .[] | select(.value | has("model")) | .key' "$daemon")
+    for a in $with_model; do
+        fail "$daemon: agent '$a' sets model; a runtime names no model (set it on an agent profile on the web page)"
     done
 
     agent=$("$YQ" '.agent // ""' "$project")
