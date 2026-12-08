@@ -29,8 +29,9 @@ in, the bot takes no work.
 
 Switch a bot by setting `agent: claude` (or `codex`, or `bob`) in its
 `project.yaml`. Bob needs your own key: run the container with
-`-e BOB_API_KEY`. Its IBM license grants no right to redistribute it,
-which is why it is only ever installed from the Agents page.
+`-e BOB_API_KEY`, or store it as the `BOB_API_KEY` secret on the Settings
+page. Its IBM license grants no right to redistribute it,
+which is why it is only ever installed from the Agents > Runtimes page.
 
 Every bot listens on 8765 inside its own container (`web.listen:
 0.0.0.0:8765`, `EXPOSE 8765`), and `make check` enforces it. To run
@@ -55,7 +56,7 @@ Every bot installs the
 [AI Agents OSS Helper](https://github.com/Open-Harness-Engineering/ai-agents-oss-helper)
 plugin for Codex and Claude Code, with the `setup` steps of each agent in
 `amaru.yaml`. The daemon runs them into the home volume each time the
-container starts, and right after the agent is installed from the Agents
+container starts, and right after the agent is installed from the Agents > Runtimes
 page; `podman logs amaru-light-<name>` shows a `setup` line per
 step. Each step must be safe to repeat. Add more the same way.
 

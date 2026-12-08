@@ -53,7 +53,9 @@ or a shallow clone into /tmp:
      `args: [--dangerously-bypass-approvals-and-sandbox]`), `claude`
      (driver claude, `args: [--permission-mode, bypassPermissions]`) and
      `bob` (driver bob, `args: [--accept-license]`), with `agent: codex` in
-     `project.yaml` unless the issue picks another;
+     `project.yaml` unless the issue picks another; no agent sets `model`
+     (the daemon refuses it: a model belongs to an agent profile, chosen on
+     the web page), and `make check` fails on one;
    - in the codex and claude agents, the `setup` steps that install the AI Agents OSS
      Helper plugin, copied from this repository's own bot
      (`bots/amaru-coding-bots/amaru.yaml`), plus any plugin the issue
@@ -83,7 +85,7 @@ or a shallow clone into /tmp:
      `bots/amaru-coding-bots/Containerfile`; the toolchain with `microdnf` (the
      base is Fedora Minimal) or from official images with `COPY --from=`;
      no agent CLI: Codex, Claude Code and IBM Bob are installed from the web
-     interface's Agents page into the home volume (the base image has
+     interface's Agents > Runtimes page into the home volume (the base image has
      Node.js and npm for that, and puts `/home/amaru/.local/bin` first
      on `PATH`; extend it with `ENV PATH=/opt/.../bin:$PATH` rather than
      replacing it), and `make check` fails on
@@ -92,7 +94,7 @@ or a shallow clone into /tmp:
      under /opt owned by `amaru`; `COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/`;
      `USER amaru`; a final RUN that prints every tool's version; and
      `EXPOSE 8765`. A header comment with the build and run commands, and a
-     line saying to install and sign in the agent on the Agents page.
+     line saying to install and sign in the agent on the Agents > Runtimes page.
      Everything must install on both x86_64 and aarch64: no downloads of a
      single-architecture binary. Pick the download by
      `uname -m` or `$TARGETARCH` when a tool has per-architecture releases.
