@@ -44,14 +44,15 @@
 #
 # The web page and its API ask for a token. With web_token set, the bot
 # gets it as AMARU_WEB_TOKEN; without it, the bot makes one at its first
-# start and keeps it in its volume. `amaru-bot token <bot>` prints either.
+# start and keeps it in its volume. `amaru-bot run`, `amaru-bot status <bot>`
+# and `amaru-bot token <bot>` print either.
 # AMARU_BOT_WEB_TOKEN overrides web_token; AMARU_WEB_TOKEN in your shell is
 # never used.
 #
 # The tokens reach the container through the environment of the runtime
 # (`-e GH_TOKEN` with no value), never through its command line. This
-# script never prints the GitHub token, and prints the web token only for
-# `amaru-bot token`.
+# script never prints the GitHub token; it prints the web token for `run`,
+# `status <bot>` and `token`.
 set -eu
 
 PROG=amaru-bot
@@ -411,6 +412,7 @@ cmd_run() {
         die "could not start $BOT from $image"
     fi
     echo "Started $BOT on http://$BIND:$PORT ($image)"
+    show_web_token "${AMARU_BOT_TOKEN_WAIT:-15}"
 }
 
 cmd_stop() {
@@ -481,6 +483,7 @@ cmd_status() {
             "$RUNTIME" container inspect --format \
                 'image:     {{.Config.Image}}
 started:   {{.State.StartedAt}}' "$NAME"
+            show_web_token 0 | sed "s/^Web token: /token:     /"
         else
             echo "port:      ${port:-none}"
             echo "image:     $(image_for_bot)"
@@ -533,18 +536,16 @@ cmd_forget() {
     echo "Released the port of $BOT (its volume $NAME is kept)"
 }
 
-cmd_token() {
-    set_bot "${1:-}"
+# The web token of the running bot $NAME: the configured one, else the one
+# the bot made in its state directory (`state_dir` of its daemon file, or
+# /data without one; a relative state_dir is relative to the daemon file).
+# Prints nothing and fails when there is none yet.
+bot_web_token() {
     load_web_token
     if [ -n "$WEB_TOKEN" ]; then
         printf '%s\n' "$WEB_TOKEN"
         return 0
     fi
-    load_runtime
-    [ "$(container_state)" = running ] || die "$BOT is not running"
-    # The bot made its token in its state directory: `state_dir` of its
-    # daemon file, or /data without one. A relative state_dir is relative
-    # to the daemon file.
     # shellcheck disable=SC2016 # expanded in the container
     "$RUNTIME" exec "$NAME" sh -c '
         f=/config/amaru.yaml
@@ -554,8 +555,37 @@ cmd_token() {
             /*) ;;
             *) d=/config/$d ;;
         esac
-        cat "$d/web-token"' \
-        || die "$BOT has no web token yet (images before amaru-light#76 need none)"
+        cat "$d/web-token" 2>/dev/null' 2>/dev/null
+}
+
+# Prints the web token line for `run` and `status`. The bot makes its
+# token as it starts, so wait for it up to $1 seconds.
+show_web_token() {
+    i=0
+    while :; do
+        if t=$(bot_web_token) && [ -n "$t" ]; then
+            echo "Web token: $t"
+            return 0
+        fi
+        [ "$i" -lt "$1" ] || break
+        sleep 1
+        i=$((i + 1))
+    done
+    echo "Web token: not there yet; run: $PROG token $BOT (images before amaru-light#76 need none)"
+}
+
+cmd_token() {
+    set_bot "${1:-}"
+    load_web_token
+    if [ -n "$WEB_TOKEN" ]; then
+        printf '%s\n' "$WEB_TOKEN"
+        return 0
+    fi
+    load_runtime
+    [ "$(container_state)" = running ] || die "$BOT is not running"
+    t=$(bot_web_token) || t=''
+    [ -n "$t" ] || die "$BOT has no web token yet (images before amaru-light#76 need none)"
+    printf '%s\n' "$t"
 }
 
 cmd_config() {

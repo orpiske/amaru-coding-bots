@@ -57,7 +57,7 @@ or, from a checkout, `make install [PREFIX=...]`. Then:
 
 ```sh
 amaru-bot init               # writes ~/.config/amaru-bot/config (mode 600), asks for the token
-amaru-bot run <name>         # Started <name> on http://127.0.0.1:8766 (...)
+amaru-bot run <name>         # Started <name> on http://127.0.0.1:8766 (...), and its web token
 amaru-bot list               # every bot, its port and its state
 amaru-bot status             # the running bots and their addresses
 amaru-bot logs <name> -f
@@ -102,7 +102,8 @@ The web page and its API ask for a token. With `web_token` set, every bot
 way as the GitHub token, and `AMARU_BOT_WEB_TOKEN` overrides it for one
 run. Without it, each bot makes its own token at its first start, prints
 it in its log and keeps it in its volume (`/home/amaru/amaru/web-token`);
-`amaru-bot token <name>` prints the token of either kind.
+`amaru-bot run <name>` and `amaru-bot status <name>` print the token of
+either kind, and `amaru-bot token <name>` prints only the token.
 
 ## Run by hand
 
