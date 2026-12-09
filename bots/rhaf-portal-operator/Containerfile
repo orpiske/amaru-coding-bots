@@ -1,0 +1,43 @@
+# Build from the repository root with make build BOT=rhaf-portal-operator.
+# Run with the bot's GH_TOKEN and a persistent home volume:
+#   podman run -d --name amaru-light-rhaf-portal-operator -e GH_TOKEN \
+#     -p 127.0.0.1:8765:8765 \
+#     -v amaru-light-rhaf-portal-operator:/home/amaru:U \
+#     localhost/amaru-light-rhaf-portal-operator:dev
+# Install and sign in to the agent on the Agents > Runtimes page.
+
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+# Operator go.mod, also used by actions/setup-go in pr-build.yml.
+ARG GO_VERSION=1.27.4
+
+FROM docker.io/library/golang:${GO_VERSION} AS go-toolchain
+
+FROM ${BASE_IMAGE}
+
+USER root
+# Volumes from before the base image renamed its user (mini-amaru, now
+# amaru) hold absolute paths under /home/mini-amaru: the worktree of each
+# ticket and Git's worktree links. The same volume is now mounted on
+# /home/amaru, and this link keeps those paths working.
+RUN ln -s /home/amaru /home/mini-amaru
+
+RUN microdnf install -y --setopt=install_weak_deps=0 \
+        bash make gcc glibc-devel findutils diffutils bubblewrap \
+    && microdnf clean all
+
+COPY --from=go-toolchain --chown=amaru:amaru /usr/local/go /opt/go
+ENV PATH=/opt/go/bin:$PATH
+
+RUN git config --system credential.https://github.com.helper '' \
+    && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
+
+COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
+
+USER amaru
+RUN go version \
+    && make --version | head -n 1 \
+    && gcc --version | head -n 1 \
+    && git --version && gh --version | head -n 1 \
+    && /app/bin/amaru --version
+
+EXPOSE 8765
