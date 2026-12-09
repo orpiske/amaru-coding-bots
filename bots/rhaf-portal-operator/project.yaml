@@ -1,0 +1,38 @@
+repo: rhaf-ai/rhaf-portal-operator
+base_branch: main
+fork: orp-bot/rhaf-portal-operator
+branch_prefix: feat/
+
+intake:
+  labels: [needs-implementation]
+
+agent: codex
+step_timeout: 45m
+
+checks:
+  - name: image manifest script
+    run: make test-image-manifest
+    timeout: 5m
+  - name: formatting
+    run: make fmt-check
+    timeout: 10m
+  - name: generated artifacts
+    run: make generate manifests && git diff --exit-code
+    timeout: 15m
+  - name: code quality
+    run: make check
+    timeout: 30m
+  - name: build and test
+    run: make build && make test
+    timeout: 20m
+max_fix_rounds: 3
+
+review:
+  self: same_agent
+  respond: true
+  reviewers: [orpiske]
+  max_rounds: 5
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
