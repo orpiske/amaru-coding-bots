@@ -17,7 +17,9 @@ own bot, see [below](#using-this-repository-for-your-own-bots).
 | [midnight-saci](bots/midnight-saci) | orpiske/midnight-saci | Codex | `quay.io/orpiske/amaru-light-midnight-saci` |
 | [rhaf-portal-core](bots/rhaf-portal-core) | rhaf-ai/rhaf-portal-core | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-core` |
 | [rhaf-portal-operator](bots/rhaf-portal-operator) | rhaf-ai/rhaf-portal-operator | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-operator` |
+| [rhaf-portal-tests](bots/rhaf-portal-tests) | rhaf-ai/rhaf-portal-tests | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-tests` |
 | [wanaku](bots/wanaku) | wanaku-ai/wanaku | Codex | `quay.io/orpiske/amaru-light-wanaku` |
+| [wanaku-tests](bots/wanaku-tests) | wanaku-ai/wanaku-tests | Codex | `quay.io/orpiske/amaru-light-wanaku-tests` |
 
 No image ships an agent CLI. Every `amaru.yaml` defines Codex, Claude Code
 and IBM Bob; the Agent column is the one `project.yaml` uses. After the

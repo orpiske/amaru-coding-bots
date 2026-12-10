@@ -1,0 +1,42 @@
+# Build from the repository root with make build BOT=wanaku-tests.
+# Run with GH_TOKEN already set in the shell:
+#   podman run -d --name amaru-light-wanaku-tests -e GH_TOKEN \
+#     -p 127.0.0.1:<host-port>:8765 \
+#     -v amaru-light-wanaku-tests:/home/amaru:U localhost/amaru-light-wanaku-tests:dev
+# Install and sign in to the agent on the Agents > Runtimes page.
+
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+
+# The upstream PR and static analysis workflows use Temurin 21.
+FROM docker.io/library/maven:3.9.11-eclipse-temurin-21 AS java
+
+FROM ${BASE_IMAGE}
+
+USER root
+# Volumes from before the base image renamed its user (mini-amaru, now
+# amaru) hold absolute paths under /home/mini-amaru: the worktree of each
+# ticket and Git's worktree links. The same volume is now mounted on
+# /home/amaru, and this link keeps those paths working.
+RUN ln -s /home/amaru /home/mini-amaru
+
+RUN microdnf install -y --setopt=install_weak_deps=0 bubblewrap findutils \
+    && microdnf clean all
+
+RUN git config --system credential.https://github.com.helper '' \
+    && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
+
+COPY --from=java --chown=amaru:amaru /opt/java/openjdk /opt/java/openjdk
+COPY --from=java --chown=amaru:amaru /usr/share/maven /opt/maven
+
+ENV JAVA_HOME=/opt/java/openjdk \
+    MAVEN_HOME=/opt/maven \
+    PATH=/opt/java/openjdk/bin:/opt/maven/bin:$PATH
+
+COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
+
+USER amaru
+RUN java -version && javac -version && mvn --version \
+    && git --version && gh --version && bwrap --version \
+    && /app/bin/amaru --version
+
+EXPOSE 8765
