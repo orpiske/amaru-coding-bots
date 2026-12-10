@@ -1,0 +1,29 @@
+repo: rhaf-ai/rhaf-portal-tests
+tickets_from: rhaf-ai/rhaf-portal-operator
+base_branch: main
+fork: orp-bot/rhaf-portal-tests
+branch_prefix: feat/operator-tests/
+
+intake:
+  labels: [needs-test]
+
+agent: codex
+step_timeout: 45m
+
+checks:
+  - name: pr-build
+    run: mvn -B --no-transfer-progress verify --file pom.xml
+    timeout: 30m
+  - name: static-analysis
+    run: mvn -B --no-transfer-progress verify -Pstatic-analysis -DskipTests -DskipITs --file pom.xml
+    timeout: 30m
+max_fix_rounds: 3
+
+review:
+  self: same_agent
+  respond: true
+  reviewers: [orpiske]
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
