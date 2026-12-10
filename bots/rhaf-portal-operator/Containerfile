@@ -12,6 +12,9 @@ ARG GO_VERSION=1.27.4
 
 FROM docker.io/library/golang:${GO_VERSION} AS go-toolchain
 
+# The tests project uses Temurin 21 in its PR build.
+FROM docker.io/library/maven:3.9.11-eclipse-temurin-21 AS java
+
 FROM ${BASE_IMAGE}
 
 USER root
@@ -26,15 +29,22 @@ RUN microdnf install -y --setopt=install_weak_deps=0 \
     && microdnf clean all
 
 COPY --from=go-toolchain --chown=amaru:amaru /usr/local/go /opt/go
-ENV PATH=/opt/go/bin:$PATH
+COPY --from=java --chown=amaru:amaru /opt/java/openjdk /opt/java/openjdk
+COPY --from=java --chown=amaru:amaru /usr/share/maven /opt/maven
+
+ENV JAVA_HOME=/opt/java/openjdk \
+    MAVEN_HOME=/opt/maven \
+    PATH=/opt/go/bin:/opt/java/openjdk/bin:/opt/maven/bin:$PATH
 
 RUN git config --system credential.https://github.com.helper '' \
     && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
 
-COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
+COPY --chown=amaru:amaru amaru.yaml project.yaml tests.yaml agent-instructions.md /config/
+COPY --chown=amaru:amaru prompts /config/prompts
 
 USER amaru
 RUN go version \
+    && java -version && mvn --version \
     && make --version | head -n 1 \
     && gcc --version | head -n 1 \
     && git --version && gh --version | head -n 1 \

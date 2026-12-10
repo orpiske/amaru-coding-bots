@@ -40,3 +40,4 @@ agents:
 
 projects:
   - project.yaml
+  - tests.yaml

@@ -30,3 +30,18 @@ Create the `needs-implementation` label upstream and ensure
 `quay.io/orpiske/amaru-light-rhaf-portal-operator:latest`.
 Pass `GH_TOKEN` at runtime and install and sign in to Codex on the web
 interface's **Agents > Runtimes** page. The bot listens on container port 8765.
+
+## Operator test requests
+
+Label an issue or pull request in `rhaf-ai/rhaf-portal-operator` with
+`needs-test` to request tests in `rhaf-ai/rhaf-portal-tests`. The bot opens
+a linked pull request from `orp-bot/rhaf-portal-tests` under
+`feat/operator-tests/`. The image includes Temurin 21 and Maven 3.9.11 for
+the tests project. It runs the tests repository's Maven PR build and
+static analysis.
+
+Operator deployment and reconciliation tests require a Kubernetes or
+OpenShift cluster. The existing Full Integration Test workflow builds
+Portal Core, so it does not verify an operator pull request. Create the
+`needs-test` label in the operator repository and ensure the bot can push
+to the tests fork.
