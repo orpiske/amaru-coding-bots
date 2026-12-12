@@ -27,6 +27,7 @@ review:
   self: same_agent
   respond: true
   reviewers: [orpiske]
+  max_rounds: 5
   fix_ci: true
 
 workspace:
