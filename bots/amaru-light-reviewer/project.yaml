@@ -1,0 +1,52 @@
+# Amaru Light project settings for amaru-oss/amaru-light: this bot reviews
+# the pull requests that other people open there. Implementing issues is the
+# job of the project's own coding bot (coding-bot/ in that repository).
+repo: amaru-oss/amaru-light
+base_branch: main
+fork: orp-bot/amaru-light       # only for an issue it implements; a review pushes nothing
+branch_prefix: feat/            # branches are feat/<issue>-<slug>
+
+pr_review:
+  enabled: true
+  # Someone who may set labels asks for each review. Keep it that way while
+  # anyone can open a pull request: a reviewer runs with the rights of any
+  # other agent turn (amaru-oss/amaru-light#556). Drafts, orp-bot's own pull
+  # requests and those with an `intake.skip_labels` label are left alone.
+  labels: [needs-review]
+  # Who reviews; empty is `agent` below. For several reviewers, name
+  # profiles made on the web page: [profile:architecture, profile:security].
+  agents: []
+  max_rounds: 2                 # the review, and one more after the next push
+  verdict: false                # comments only; true may approve or request changes
+
+intake:
+  # Every project needs an intake for issues. This label is not
+  # `needs-implementation`, so that this bot and the coding bot, both
+  # orp-bot, never implement the same issue.
+  labels: [review-bot:implement]
+
+agent: codex
+step_timeout: 45m
+
+# Only for an issue it implements: a review builds and runs nothing.
+checks:
+  # CI's format, clippy, test and itest jobs.
+  - name: check
+    run: make check && make itest
+    timeout: 45m
+  # CI's web job.
+  - name: web
+    run: make web-check
+    timeout: 20m
+max_fix_rounds: 3
+
+# The bot's own pull requests, not the ones it reviews.
+review:
+  self: same_agent              # the ticket's own session reviews its diff first
+  respond: true
+  reviewers: [orpiske]
+  max_rounds: 5
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
