@@ -1,7 +1,8 @@
 # The review bot for amaru-oss/amaru-light: orp-bot reviews the pull
 # requests other people open there, when they carry the label `needs-review`,
 # with Codex (Claude Code and IBM Bob can be installed too), and posts each
-# review as a comment. It never approves, pushes to them or merges.
+# review: an approval, a request for changes or a comment. It never pushes to
+# them or merges.
 #
 # A review only reads code. The toolchain is for the odd issue the bot is
 # asked to implement: Rust (the channel in rust-toolchain.toml) with clippy

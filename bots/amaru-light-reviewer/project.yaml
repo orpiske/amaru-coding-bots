@@ -17,7 +17,10 @@ pr_review:
   # profiles made on the web page: [profile:architecture, profile:security].
   agents: []
   max_rounds: 2                 # the review, and one more after the next push
-  verdict: false                # comments only; true may approve or request changes
+  # Approve, or request changes when something must be fixed before the merge.
+  # The code under review can try to talk the reviewer into an approval, so an
+  # approval does not replace a person's look at a stranger's pull request.
+  verdict: true
 
 intake:
   # Every project needs an intake for issues. This label is not

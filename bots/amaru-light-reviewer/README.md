@@ -3,11 +3,14 @@
 Reviews the pull requests other people open on
 [amaru-oss/amaru-light](https://github.com/amaru-oss/amaru-light). Put the
 label `needs-review` on a pull request and `orp-bot` reads it with Codex and
-posts one review, as a comment. It never approves, requests changes, pushes
-to the pull request or merges.
+posts one review: it approves, requests changes when something must be fixed
+before the merge, or comments when it cannot tell (`pr_review.verdict`). It
+never pushes to the pull request or merges.
 
 - A push after the review starts a second and last round, which checks what
-  became of the first one's findings (`pr_review.max_rounds`).
+  became of the first one's findings (`pr_review.max_rounds`). If
+  that round still requests changes, the request stays until the bot is asked
+  again or a person dismisses it.
 - To ask again after that, remove the label, wait a minute, and add it back.
 - It leaves alone drafts and `orp-bot`'s own pull requests.
 - For a single pull request without the label, choose "Review only" when you
@@ -19,7 +22,8 @@ A review is asked for with a label because a reviewer runs with the same
 rights as any other agent turn, on code that anyone can write: only its
 prompt tells it not to run that code
 ([amaru-light#556](https://github.com/amaru-oss/amaru-light/issues/556)).
-Look at a stranger's pull request before you label it. With an empty
+Look at a stranger's pull request before you label it, and do not take the
+bot's approval of one as your own review. With an empty
 `pr_review.labels`, the bot reviews every pull request opened from then on,
 including the owner's.
 
