@@ -4,9 +4,9 @@ Coding bots for the projects I work on. Each bot is an
 [Amaru Light](https://github.com/amaru-oss/amaru-light) daemon in its own
 container image, built on the Amaru Light base image with the toolchain its
 project needs. It works on that project's issues as my bot account,
-`orp-bot` (`wanaku-barn-reviewer` uses `wanaku-bot`), and opens pull requests;
-it never merges. To run them as your
-own bot, see [below](#using-this-repository-for-your-own-bots).
+`orp-bot` (`wanaku-barn-reviewer` uses `wanaku-bot`, and
+`camel-reviewer` my own account), and opens pull requests; it never merges.
+To run them as your own bot, see [below](#using-this-repository-for-your-own-bots).
 
 ## Bots
 
@@ -16,6 +16,7 @@ own bot, see [below](#using-this-repository-for-your-own-bots).
 | [amaru-light-reviewer](bots/amaru-light-reviewer) | amaru-oss/amaru-light (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-amaru-light-reviewer` |
 | [camel](bots/camel) | apache/camel | Claude Code | `quay.io/orpiske/amaru-light-camel` |
 | [camel-integration-capability](bots/camel-integration-capability) | wanaku-ai/camel-integration-capability | Codex | `quay.io/orpiske/amaru-light-camel-integration-capability` |
+| [camel-reviewer](bots/camel-reviewer) | apache/camel (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-camel-reviewer` |
 | [midnight-saci](bots/midnight-saci) | orpiske/midnight-saci | Codex | `quay.io/orpiske/amaru-light-midnight-saci` |
 | [rhaf-portal-core](bots/rhaf-portal-core) | rhaf-ai/rhaf-portal-core | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-core` |
 | [rhaf-portal-operator](bots/rhaf-portal-operator) | rhaf-ai/rhaf-portal-operator | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-operator` |
