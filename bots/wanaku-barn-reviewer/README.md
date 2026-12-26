@@ -2,7 +2,7 @@
 
 Reviews the pull requests other people open on
 [wanaku-ai/wanaku-barn](https://github.com/wanaku-ai/wanaku-barn). Put the
-label `needs-review:bot-review` on a pull request and `orp-bot` reads it with
+label `needs-review` on a pull request and `orp-bot` reads it with
 Codex and posts one review: it approves, requests changes when something must
 be fixed before the merge, or comments when it cannot tell
 (`pr_review.verdict`). It never pushes to the pull request or merges.
@@ -16,18 +16,16 @@ be fixed before the merge, or comments when it cannot tell
 - For a single pull request without the label, choose "Review only" when you
   claim it on the web page, or run `amaru claim <pull request> --review`.
 
-## Who may ask for a review
+## Who gets a review
 
-A review is asked for with a label because a reviewer reads code that anyone
-can write, and only its prompt tells it not to run that code
-([amaru-light#556](https://github.com/amaru-oss/amaru-light/issues/556)).
-Look at a stranger's pull request before you label it, and do not take the
-bot's approval of one as your own review.
-
-The label is not plain `needs-review` because the repository's own labeler
-(`.github/labeler.yml`) puts that one on most pull requests, whoever opened
-them. With `pr_review.labels: [needs-review]`, the bot would review all of
-those without anyone asking.
+The repository's own labeler (`.github/labeler.yml`) puts `needs-review` on
+most pull requests, whoever opened them, so the bot reviews those without
+anyone asking. A reviewer reads code that anyone can write, and only its prompt
+tells it not to run that code
+([amaru-light#556](https://github.com/amaru-oss/amaru-light/issues/556)). Do
+not take the bot's approval of a stranger's pull request as your own review.
+To choose each pull request yourself, set `pr_review.labels` to a label that
+the labeler does not add.
 
 ## Settings
 
@@ -57,4 +55,4 @@ The image has no browser and no container runtime, so the Playwright tests,
 the container images and the operator's cluster tests are left to CI.
 
 To run it, see [Running a bot](../../docs/running-a-bot.md). The intake
-label there is `needs-review:bot-review` for this bot.
+label there is `needs-review` for this bot.
