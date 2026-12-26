@@ -1,0 +1,55 @@
+# Amaru Light project settings for wanaku-ai/wanaku-barn: this bot reviews
+# the pull requests that other people open there.
+repo: wanaku-ai/wanaku-barn
+base_branch: main
+fork: orp-bot/wanaku-barn       # only for an issue it implements; a review pushes nothing
+branch_prefix: feat/            # branches are feat/<issue>-<slug>
+
+pr_review:
+  enabled: true
+  # Someone who may set labels asks for each review. This label is not
+  # plain `needs-review`, which the repository's labeler puts on the pull requests
+  # of any author: a reviewer has no sandbox of its own while it reads their
+  # code (amaru-oss/amaru-light#556). Drafts, orp-bot's own pull requests and
+  # those with an `intake.skip_labels` label are left alone.
+  labels: [needs-review:bot-review]
+  # Who reviews; empty is `agent` below. For several reviewers, name
+  # profiles made on the web page: [profile:architecture, profile:security].
+  agents: []
+  max_rounds: 2                 # the review, and one more after the next push
+  # Approve, or request changes when something must be fixed before the merge.
+  # The code under review can try to talk the reviewer into an approval, so an
+  # approval does not replace a person's look at a stranger's pull request.
+  verdict: true
+
+intake:
+  # Every project needs an intake for issues. This label is not
+  # `needs-implementation`, so that a coding bot added for this repository
+  # later, also orp-bot, never implements the same issue.
+  labels: [review-bot:implement]
+
+agent: codex
+step_timeout: 45m
+
+# Only for an issue it implements: a review builds and runs nothing.
+checks:
+  # CI's pull request build.
+  - name: maven-install
+    run: mvn -B -ntp install --file pom.xml
+    timeout: 45m
+  # CI's PMD and SpotBugs job.
+  - name: static-analysis
+    run: mvn -B -ntp verify -Pstatic-analysis -DskipTests --file pom.xml
+    timeout: 30m
+max_fix_rounds: 3
+
+# The bot's own pull requests, not the ones it reviews.
+review:
+  self: same_agent              # the ticket's own session reviews its diff first
+  respond: true
+  reviewers: [orpiske]
+  max_rounds: 5
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
