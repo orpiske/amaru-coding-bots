@@ -1,6 +1,6 @@
 # The review bot for wanaku-ai/wanaku-barn: orp-bot reviews the pull requests
 # other people open there, when they carry the label
-# `needs-review:bot-review`, with Codex (Claude Code and IBM Bob can be
+# `needs-review`, with Codex (Claude Code and IBM Bob can be
 # installed too), and posts each review: an approval, a request for changes
 # or a comment. It never pushes to them or merges.
 #

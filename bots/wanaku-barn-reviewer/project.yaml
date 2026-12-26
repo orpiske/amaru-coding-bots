@@ -7,12 +7,12 @@ branch_prefix: feat/            # branches are feat/<issue>-<slug>
 
 pr_review:
   enabled: true
-  # Someone who may set labels asks for each review. This label is not
-  # plain `needs-review`, which the repository's labeler puts on the pull requests
-  # of any author: a reviewer has no sandbox of its own while it reads their
-  # code (amaru-oss/amaru-light#556). Drafts, orp-bot's own pull requests and
-  # those with an `intake.skip_labels` label are left alone.
-  labels: [needs-review:bot-review]
+  # The pull requests with this label. The repository's labeler puts it on
+  # most pull requests, whoever opened them, so the bot also reviews those that
+  # nobody asked about: a reviewer has no sandbox of its own while it reads
+  # their code (amaru-oss/amaru-light#556). Drafts, orp-bot's own pull requests
+  # and those with an `intake.skip_labels` label are left alone.
+  labels: [needs-review]
   # Who reviews; empty is `agent` below. For several reviewers, name
   # profiles made on the web page: [profile:architecture, profile:security].
   agents: []
