@@ -2,7 +2,7 @@
 
 Reviews the pull requests other people open on
 [wanaku-ai/wanaku-barn](https://github.com/wanaku-ai/wanaku-barn). Put the
-label `needs-review` on a pull request and `orp-bot` reads it with
+label `needs-review` on a pull request and `wanaku-bot` reads it with
 Codex and posts one review: it approves, requests changes when something must
 be fixed before the merge, or comments when it cannot tell
 (`pr_review.verdict`). It never pushes to the pull request or merges.
@@ -12,7 +12,7 @@ be fixed before the merge, or comments when it cannot tell
   that round still requests changes, the request stays until the bot is asked
   again or a person dismisses it.
 - To ask again after that, remove the label, wait a minute, and add it back.
-- It leaves alone drafts and `orp-bot`'s own pull requests.
+- It leaves alone drafts and `wanaku-bot`'s own pull requests.
 - For a single pull request without the label, choose "Review only" when you
   claim it on the web page, or run `amaru claim <pull request> --review`.
 
@@ -30,7 +30,7 @@ the labeler does not add.
 ## Settings
 
 - Repository: `wanaku-ai/wanaku-barn`. A review needs no fork; the fork
-  `orp-bot/wanaku-barn` (branches `feat/...`) is for issues.
+  `wanaku-bot/wanaku-barn` (branches `feat/...`) is for issues.
 - Agent: Codex (install it on the Agents > Runtimes page; Claude Code and
   IBM Bob are defined too, set `agent: claude` or `agent: bob` in
   `project.yaml` to switch). For several reviewers, such as architecture and
@@ -53,6 +53,13 @@ Central. If it moves to a snapshot, the checks need that step too.
 
 The image has no browser and no container runtime, so the Playwright tests,
 the container images and the operator's cluster tests are left to CI.
+
+The bot runs as `wanaku-bot`, not `orp-bot`, so it needs that account's token. In
+the config file of `amaru-bot`, set it for this bot only:
+
+```
+wanaku-barn-reviewer.gh_token = <wanaku-bot token>
+```
 
 To run it, see [Running a bot](../../docs/running-a-bot.md). The intake
 label there is `needs-review` for this bot.

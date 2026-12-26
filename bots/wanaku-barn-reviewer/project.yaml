@@ -2,7 +2,7 @@
 # the pull requests that other people open there.
 repo: wanaku-ai/wanaku-barn
 base_branch: main
-fork: orp-bot/wanaku-barn       # only for an issue it implements; a review pushes nothing
+fork: wanaku-bot/wanaku-barn    # only for an issue it implements; a review pushes nothing
 branch_prefix: feat/            # branches are feat/<issue>-<slug>
 
 pr_review:
@@ -10,7 +10,7 @@ pr_review:
   # The pull requests with this label. The repository's labeler puts it on
   # most pull requests, whoever opened them, so the bot also reviews those that
   # nobody asked about: a reviewer has no sandbox of its own while it reads
-  # their code (amaru-oss/amaru-light#556). Drafts, orp-bot's own pull requests
+  # their code (amaru-oss/amaru-light#556). Drafts, wanaku-bot's own pull requests
   # and those with an `intake.skip_labels` label are left alone.
   labels: [needs-review]
   # Who reviews; empty is `agent` below. For several reviewers, name
@@ -25,7 +25,7 @@ pr_review:
 intake:
   # Every project needs an intake for issues. This label is not
   # `needs-implementation`, so that a coding bot added for this repository
-  # later, also orp-bot, never implements the same issue.
+  # later never implements the same issue.
   labels: [review-bot:implement]
 
 agent: codex
