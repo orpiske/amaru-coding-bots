@@ -4,7 +4,8 @@ Coding bots for the projects I work on. Each bot is an
 [Amaru Light](https://github.com/amaru-oss/amaru-light) daemon in its own
 container image, built on the Amaru Light base image with the toolchain its
 project needs. It works on that project's issues as my bot account,
-`orp-bot`, and opens pull requests; it never merges. To run them as your
+`orp-bot` (`wanaku-barn-reviewer` uses `wanaku-bot`), and opens pull requests;
+it never merges. To run them as your
 own bot, see [below](#using-this-repository-for-your-own-bots).
 
 ## Bots
