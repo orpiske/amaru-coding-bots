@@ -1,0 +1,46 @@
+# The review bot for apache/camel: it reviews the pull requests there that
+# wait for a review from orpiske, with Codex (Claude Code and IBM Bob can be
+# installed too), and posts each review from orpiske's own account. It never
+# pushes to them or merges.
+#
+# A review only reads code, and the bot implements nothing, so the image has
+# no JDK or Maven.
+#
+# Build from the root of this repository:
+#   make build BOT=camel-reviewer
+# or pull quay.io/orpiske/amaru-light-camel-reviewer:latest.
+# Run with orpiske's token as GH_TOKEN in the shell:
+#   podman run -d --name amaru-light-camel-reviewer -e GH_TOKEN -p 127.0.0.1:8782:8765 \
+#     -v amaru-light-camel-reviewer:/home/amaru:U quay.io/orpiske/amaru-light-camel-reviewer:latest
+# Then, on the web interface's Agents > Runtimes page, install Codex (and
+# any other agent CLI you want) and sign it in. The image does not ship the
+# CLIs; they go to ~/.local on the home volume.
+
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+
+FROM ${BASE_IMAGE}
+
+USER root
+# Volumes from before the base image renamed its user (mini-amaru, now
+# amaru) hold absolute paths under /home/mini-amaru: the worktree of each
+# ticket and Git's worktree links. The same volume is now mounted on
+# /home/amaru, and this link keeps those paths working.
+RUN ln -s /home/amaru /home/mini-amaru
+
+RUN microdnf install -y --setopt=install_weak_deps=0 bubblewrap findutils procps-ng \
+    && microdnf clean all
+
+# Git over HTTPS gets its credentials from gh, which reads GH_TOKEN. This is
+# what `gh auth setup-git` writes, set here so no login step is necessary.
+RUN git config --system credential.https://github.com.helper '' \
+    && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
+
+# The daemon settings, at the path the base image's default command reads.
+COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
+
+USER amaru
+RUN /app/bin/amaru --version && git --version && gh --version \
+    && node --version && npm --version && bwrap --version
+
+# The web interface listens on this port (web.listen in amaru.yaml).
+EXPOSE 8765

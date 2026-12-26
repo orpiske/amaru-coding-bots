@@ -1,0 +1,51 @@
+# Amaru Light project settings for apache/camel: this bot reviews the pull
+# requests there that wait for a review from orpiske, and does nothing else.
+# Implementing tickets is the job of the coding bot (bots/camel).
+repo: apache/camel
+base_branch: main
+fork: orpiske/camel             # a review pushes nothing; with a fork set, nothing can go to apache/camel
+branch_prefix: feat/
+
+pr_review:
+  enabled: true
+  # Only while GitHub shows a review requested from this login. The review
+  # answers the request, so requesting it again asks for a new review. Needs
+  # an Amaru Light with amaru-oss/amaru-light#608.
+  requested_from: [orpiske]
+  labels: []
+  # Who reviews; empty is `agent` below. For several reviewers, name
+  # profiles made on the web page: [profile:architecture, profile:security].
+  agents: []
+  max_rounds: 1                 # keep it at 1: more rounds would review a push that nobody asked about
+  # Only comment. The bot acts as orpiske, and Camel's rules count an approval
+  # from a committer's account as the human approval a merge needs.
+  verdict: false
+  # Camel's AGENTS.md: a review by an AI says so and names its operator.
+  footers:
+    approve: "_AI-generated review by Amaru Light on behalf of @orpiske._"
+    request_changes: "_AI-generated review by Amaru Light on behalf of @orpiske._"
+    comment: "_AI-generated review by Amaru Light on behalf of @orpiske._"
+
+intake:
+  # Every bot needs an intake for issues, and this one never takes any:
+  # apache/camel has no GitHub issues, its tickets are in Jira.
+  labels: [review-bot:implement]
+
+agent: codex
+step_timeout: 45m
+
+# Every bot needs a check. A review builds and runs nothing, so this one does
+# not run, and the image has no JDK for Camel's build.
+checks:
+  - name: whitespace
+    run: git diff --check upstream/main...HEAD
+    timeout: 5m
+
+# For pull requests of the bot's own, which it does not open.
+review:
+  self: off
+  respond: false
+  reviewers: [orpiske]
+
+workspace:
+  keep_blocked: 7d
