@@ -8,7 +8,7 @@
 # other agent CLI you want) and sign it in. The image does not ship the
 # CLIs; they go to ~/.local on the home volume.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:0.2.0
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
 
 # Match the required Camel PR job (Temurin 21) and the Maven Wrapper pin.
 FROM docker.io/library/maven:3.9.16-eclipse-temurin-21 AS java

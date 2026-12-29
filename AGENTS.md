@@ -78,9 +78,9 @@ or a shallow clone into /tmp:
    0.0.0.0:8765`, `EXPOSE 8765`). Each bot runs in its own container, so
    the host port is chosen at run time with `-p`; `make check` enforces it.
 4. Write `bots/<name>/`:
-   - `Containerfile`: `ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:0.2.0`
-     (the release every bot here builds on; use the one the other bots
-     have), final stage `FROM ${BASE_IMAGE}`; right after `USER root`,
+   - `Containerfile`: `ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly`
+     (built from amaru-light's main branch; `latest` moves only on
+     releases), final stage `FROM ${BASE_IMAGE}`; right after `USER root`,
      the `RUN ln -s /home/amaru /home/mini-amaru` block copied from
      `bots/amaru-coding-bots/Containerfile`; the toolchain with `microdnf` (the
      base is Fedora Minimal) or from official images with `COPY --from=`;
