@@ -8,7 +8,7 @@
 # agent CLI you want) and sign it in. The image does not ship the CLIs; they
 # go to ~/.local on the home volume.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:0.2.0
 
 # JDK 21 (Temurin) and Maven 3.9 for the tests repository: its PR Builds
 # workflow sets up Temurin 21 and runs Maven.

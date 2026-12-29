@@ -6,7 +6,7 @@
 #     localhost/amaru-light-rhaf-portal-operator:dev
 # Install and sign in to the agent on the Agents > Runtimes page.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:0.2.0
 # Operator go.mod, also used by actions/setup-go in pr-build.yml.
 ARG GO_VERSION=1.27.4
 

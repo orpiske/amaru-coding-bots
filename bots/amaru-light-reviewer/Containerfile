@@ -22,7 +22,7 @@
 #
 # `make image-check` does not run here: the image has no container runtime.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:0.2.0
 
 FROM docker.io/library/node:22-trixie-slim AS node
 FROM ${BASE_IMAGE}

@@ -18,7 +18,7 @@
 # any other agent CLI you want) and sign it in. The image does not ship the
 # CLIs; they go to ~/.local on the home volume.
 
-ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:nightly
+ARG BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:0.2.0
 
 # Wanaku Barn's pull request workflows use Temurin 21.
 FROM docker.io/library/maven:3.9.11-eclipse-temurin-21 AS java
