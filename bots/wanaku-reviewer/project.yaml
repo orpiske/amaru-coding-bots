@@ -1,0 +1,54 @@
+# Amaru Light project settings for wanaku-ai/wanaku: this bot reviews the
+# pull requests there, and does nothing else. Implementing issues is the job
+# of the coding bot (bots/wanaku).
+repo: wanaku-ai/wanaku
+base_branch: main
+fork: wanaku-bot/wanaku         # a review pushes nothing; with a fork set, nothing can go to wanaku-ai/wanaku
+branch_prefix: feat/
+
+pr_review:
+  enabled: true
+  # Someone who may set labels asks for each review: Wanaku's labeler does not
+  # add this one. Drafts, wanaku-bot's own pull requests and those with an
+  # `intake.skip_labels` label are left alone.
+  labels: [needs-review]
+  # Who reviews; empty is `agent` below. For several reviewers, name
+  # profiles made on the web page: [profile:architecture, profile:security].
+  agents: []
+  max_rounds: 2                 # the review, and one more after the next push
+  # Approve, or request changes when something must be fixed before the merge.
+  # The code under review can try to talk the reviewer into an approval, so an
+  # approval does not replace a person's look at a stranger's pull request.
+  verdict: true
+  # The reviewer reads the pull request and writes only its review. IBM Bob
+  # cannot be held to this: it needs `full`.
+  access: read_only
+  # The last line of each review tells the bot's owner that it is their turn.
+  footers:
+    approve: "I have approved this PR @orpiske. It's your turn now."
+    request_changes: "I have requested changes on this PR @orpiske. It's your turn now."
+    comment: "I have commented on this PR @orpiske. It's your turn now."
+
+intake:
+  # Every bot needs an intake for issues. Nobody sets this label: it is not
+  # `needs-implementation`, which belongs to the coding bot.
+  labels: [review-bot:implement]
+
+agent: codex
+step_timeout: 45m
+
+# Every bot needs a check. A review builds and runs nothing, so this one does
+# not run, and the image has no toolchain for Wanaku's build.
+checks:
+  - name: whitespace
+    run: git diff --check upstream/main...HEAD
+    timeout: 5m
+
+# For pull requests of the bot's own, which it does not open.
+review:
+  self: off
+  respond: false
+  reviewers: [orpiske]
+
+workspace:
+  keep_blocked: 7d

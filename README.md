@@ -4,7 +4,7 @@ Coding bots for the projects I work on. Each bot is an
 [Amaru Light](https://github.com/amaru-oss/amaru-light) daemon in its own
 container image, built on the Amaru Light base image with the toolchain its
 project needs. It works on that project's issues as my bot account,
-`orp-bot` (`wanaku-barn-reviewer` uses `wanaku-bot`, and
+`orp-bot` (`wanaku-barn-reviewer` and `wanaku-reviewer` use `wanaku-bot`, and
 `camel-reviewer` my own account), and opens pull requests; it never merges.
 To run them as your own bot, see [below](#using-this-repository-for-your-own-bots).
 
@@ -23,6 +23,7 @@ To run them as your own bot, see [below](#using-this-repository-for-your-own-bot
 | [rhaf-portal-tests](bots/rhaf-portal-tests) | rhaf-ai/rhaf-portal-tests | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-tests` |
 | [wanaku](bots/wanaku) | wanaku-ai/wanaku | Codex | `quay.io/orpiske/amaru-light-wanaku` |
 | [wanaku-barn-reviewer](bots/wanaku-barn-reviewer) | wanaku-ai/wanaku-barn (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-barn-reviewer` |
+| [wanaku-reviewer](bots/wanaku-reviewer) | wanaku-ai/wanaku (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-reviewer` |
 | [wanaku-semantic-router](bots/wanaku-semantic-router) | wanaku-ai/wanaku-semantic-router | Codex | `quay.io/orpiske/amaru-light-wanaku-semantic-router` |
 | [wanaku-tests](bots/wanaku-tests) | wanaku-ai/wanaku-tests | Codex | `quay.io/orpiske/amaru-light-wanaku-tests` |
 
