@@ -38,7 +38,14 @@ make build BOT=<name>        # localhost/amaru-light-<name>:dev
 ```
 
 The settings are copied into the image, so pull or rebuild after a change
-to the bot's `amaru.yaml` or `project.yaml`.
+to the bot's `amaru.yaml`, `amaru-config.yaml` or `project.yaml`.
+
+The image applies the last two each time the bot starts, and what they name
+wins over the web page: a change made there to one of those settings,
+including the environment variables of a runtime, lasts until the next
+start. Keep keys as secrets on the Settings page, which the files do not
+touch. If the files cannot be applied, the bot does not start, and
+`podman logs` says why.
 
 ## Run with amaru-bot
 

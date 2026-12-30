@@ -68,7 +68,7 @@ RUN arch="$(uname -m)" \
     && chown amaru:amaru /opt/kache/bin/kache /opt/kache/bin/kache-engine \
     && rm "/tmp/${tarball}"
 
-COPY --chown=amaru:amaru amaru.yaml project.yaml tests.yaml agent-instructions.md github-tests.sh /config/
+COPY --chown=amaru:amaru amaru.yaml amaru-config.yaml project.yaml agent-instructions.md github-tests.sh /config/
 # Prompt overrides ("Prompts" in the project file reference,
 # https://amaru-oss.github.io/docs/amaru-light/reference/project-file): the
 # test prompt never lets the agent run or start the integration tests.

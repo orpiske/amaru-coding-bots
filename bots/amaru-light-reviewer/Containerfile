@@ -85,8 +85,8 @@ RUN arch="$(uname -m)" \
     && chown amaru:amaru /opt/kache/bin/kache /opt/kache/bin/kache-engine \
     && rm "/tmp/${tarball}"
 
-# The daemon settings, at the path the base image's default command reads.
-COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/
+# The settings, at the paths the base image's entrypoint reads.
+COPY --chown=amaru:amaru amaru.yaml amaru-config.yaml project.yaml agent-instructions.md /config/
 
 USER amaru
 RUN curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \

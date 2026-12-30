@@ -34,7 +34,7 @@ merges. To run them as your own bot, see [below](#using-this-repository-for-your
 | [wanaku-semantic-router](bots/wanaku-semantic-router) | wanaku-ai/wanaku-semantic-router | Codex | `quay.io/orpiske/amaru-light-wanaku-semantic-router` |
 | [wanaku-tests](bots/wanaku-tests) | wanaku-ai/wanaku-tests | Codex | `quay.io/orpiske/amaru-light-wanaku-tests` |
 
-No image ships an agent CLI. Every `amaru.yaml` defines Codex, Claude Code
+No image ships an agent CLI. Every `amaru-config.yaml` defines Codex, Claude Code
 and IBM Bob; the Agent column is the one `project.yaml` uses. After the
 first start, open the bot's web interface, go to **Agents**, press
 **Install** for the agent the project uses (and any other you want), then
@@ -60,18 +60,25 @@ the ports for you.
 ```
 bots/<name>/
   Containerfile   FROM ${BASE_IMAGE} (ghcr.io/amaru-oss/amaru-light:nightly)
-  amaru.yaml      daemon settings: state dir, web port, agents (codex, claude and bob)
+  amaru.yaml      how the daemon starts: state dir, web port
+  amaru-config.yaml  the bot account, the policy and the agents (codex, claude and bob)
   project.yaml    the project: repo, fork, intake label, checks, review
   README.md       what the bot does and what its image cannot run
   agent-instructions.md  the agents' user-wide CLAUDE.md / AGENTS.md
 ```
 
+The image applies `amaru-config.yaml` and `project.yaml` each time the bot
+starts, so what they name wins over a change made on the web page: change it
+here, and rebuild the image. What they leave out, such as roles, profiles,
+accounts and secrets, is set on the web page and stays. A second project goes
+under `projects:` in `amaru-config.yaml` (see [wanaku](bots/wanaku)).
+
 ## Agent plugins and instructions
 
 Every bot installs the
 [AI Agents OSS Helper](https://github.com/Open-Harness-Engineering/ai-agents-oss-helper)
-plugin for Codex and Claude Code, with the `setup` steps of each agent in
-`amaru.yaml`. The daemon runs them into the home volume each time the
+plugin for Codex and Claude Code, with the `setup` steps of each runtime in
+`amaru-config.yaml`. The daemon runs them into the home volume each time the
 container starts, and right after the agent is installed from the Agents > Runtimes
 page; `podman logs amaru-light-<name>` shows a `setup` line per
 step. Each step must be safe to repeat. Add more the same way.
@@ -83,7 +90,7 @@ to `/config/`, and each agent names it in its `instructions` key, so the
 daemon installs it at each start as the agent's user-wide file:
 
 ```yaml
-agents:
+runtimes:
   claude:
     instructions: agent-instructions.md   # becomes ~/.claude/CLAUDE.md
   codex:
@@ -137,8 +144,8 @@ Amaru Light publishes from its main branch on every push and every night;
 `latest` moves only on Amaru Light releases. A bot image keeps the base it
 was built with, so rebuild the bots (a manual run) to give them a newer
 nightly. To build one bot on a release instead, pass
-`--build-arg BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:<version>` (a
-release from after amaru-light#61, whose user is `amaru`).
+`--build-arg BASE_IMAGE=ghcr.io/amaru-oss/amaru-light:<version>` (0.2.0
+or later: older ones do not read `amaru-config.yaml`).
 
 It uses the same settings as wanaku-ai/wanaku:
 

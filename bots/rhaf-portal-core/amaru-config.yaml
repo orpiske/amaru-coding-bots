@@ -1,0 +1,83 @@
+# The image applies this file, then project.yaml, each time the bot starts
+# (`amaru config apply`): what they name is set as it is here, also after a
+# change on the web page. What they leave out can be set there.
+
+policy:
+  poll_interval: 60s
+  max_parallel: 1
+  bot_login: orp-bot
+
+runtimes:
+  codex:
+    driver: codex
+    command: codex
+    instructions: agent-instructions.md
+    args: [--dangerously-bypass-approvals-and-sandbox]
+    login_with_key: [login, --with-api-key]
+    # The AI Agents OSS Helper plugin, installed into the home volume at
+    # every start (each step is safe to repeat).
+    setup:
+      - [plugin, marketplace, add, Open-Harness-Engineering/ai-agents-oss-helper]
+      - [plugin, add, oss-helper@ai-agents-oss-helper]
+  # Install it on the web interface's Agents page, then set
+  # `agent: claude` in project.yaml to use it.
+  claude:
+    driver: claude
+    command: claude
+    instructions: agent-instructions.md
+    args: [--permission-mode, bypassPermissions]
+    setup:
+      - [plugin, marketplace, add, Open-Harness-Engineering/ai-agents-oss-helper]
+      - [plugin, install, oss-helper@ai-agents-oss-helper]
+  # IBM Bob: install it on the Agents page (that accepts IBM's license),
+  # run the container with your own key as -e BOB_API_KEY, then set
+  # `agent: bob` in project.yaml to use it.
+  bob:
+    driver: bob
+    command: bob
+    instructions: agent-instructions.md
+    args: [--accept-license]
+
+# The second project. The image applies only this file and project.yaml, so
+# it is here and not in a file of its own.
+projects:
+  # Tests for rhaf-ai/rhaf-portal-core, written in rhaf-ai/rhaf-portal-tests: an
+  # issue or pull request on rhaf-ai/rhaf-portal-core labelled `needs-test`
+  # becomes a ticket here. The agent designs the tests against the code that
+  # asked for them (a pull request's head, or main for an issue) and opens a
+  # pull request on rhaf-ai/rhaf-portal-tests that links it.
+  - repo: rhaf-ai/rhaf-portal-tests
+    tickets_from: rhaf-ai/rhaf-portal-core
+    base_branch: main
+    fork: orp-bot/rhaf-portal-tests
+    branch_prefix: feat/
+
+    intake:
+      labels: [needs-test]
+
+    agent: codex
+    step_timeout: 45m
+
+    # The only verification these tests accept is a run on GitHub: the check
+    # pushes the commit to an amaru-check/ branch of the fork and runs Full
+    # Integration Test on it, which builds Portal Core from the labelled pull
+    # request's head commit (core_repo/core_ref; main for an issue or a merged
+    # pull request) and runs the Core integration profile with the tests of this
+    # branch. The job limit is 45 minutes.
+    checks:
+      - name: full-integration-test
+        run: /config/github-tests.sh --repo-input core_repo --ref-input core_ref orp-bot/rhaf-portal-tests full-integration-test.yml rhaf-ai/rhaf-portal-core
+        timeout: 75m
+        # Waits on a GitHub Actions run: frees the worker slot meanwhile, and a
+        # failure is not run again as a possible flake.
+        remote: true
+    max_fix_rounds: 3
+
+    review:
+      self: same_agent
+      respond: true
+      reviewers: [orpiske]
+      fix_ci: true
+
+    workspace:
+      keep_blocked: 7d

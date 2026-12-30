@@ -1,19 +1,21 @@
 #!/bin/sh
 # Checks every bot folder under bots/ for the layout the build expects.
 #
-# Each bots/<name>/ must have a Containerfile, amaru.yaml, project.yaml and
-# README.md, and:
+# Each bots/<name>/ must have a Containerfile, amaru.yaml, amaru-config.yaml,
+# project.yaml and README.md, and:
 # - <name> is lowercase letters, digits and dashes (it becomes the image name);
 # - the Containerfile declares `ARG BASE_IMAGE=...`, builds its final stage
-#   FROM ${BASE_IMAGE}, and copies amaru.yaml and project.yaml to /config/;
-# - amaru.yaml and project.yaml parse, amaru.yaml has a state_dir and lists
-#   project.yaml, the project's agent is defined in amaru.yaml, and the
-#   project has a repo, an intake label or assignee, and checks;
+#   FROM ${BASE_IMAGE}, and copies the three YAML files to /config/;
+# - the YAML files parse; amaru.yaml has a state_dir and none of the settings
+#   that belong in the database (agents, projects, policy);
+#   the project's agent is a runtime in amaru-config.yaml; and the project has
+#   a repo, an intake label or assignee, and checks. A second project is an
+#   entry under projects in amaru-config.yaml, with the same rules;
 # - no image ships an agent CLI: the Containerfile does not install
 #   @openai/codex, @anthropic-ai/claude-code or @ibm/bob (they are
 #   installed from the web interface's Agents > Runtimes page, into the home volume),
-#   and amaru.yaml defines an agent with driver codex, one with driver
-#   claude and one with driver bob;
+#   and amaru-config.yaml defines a runtime with driver codex, one with
+#   driver claude and one with driver bob;
 # - the image keeps the base image's user, amaru (home /home/amaru), and
 #   state_dir is inside that home, where the volume is mounted;
 # - the web interface listens on 0.0.0.0:8765 (web.listen) and the
@@ -38,6 +40,24 @@ fail() {
     errors=$((errors + 1))
 }
 
+# check_project <file> <expression> <name>: the project at <expression> in
+# <file>. Its agent must be a runtime in $config.
+check_project() {
+    p_agent=$("$YQ" "$2 | .agent // \"\"" "$1")
+    if [ -z "$p_agent" ]; then
+        fail "$3: agent is missing"
+    elif ! "$YQ" -e ".runtimes | has(\"$p_agent\")" "$config" >/dev/null 2>&1; then
+        fail "$3: agent '$p_agent' is not a runtime in $config"
+    fi
+
+    "$YQ" "$2 | .repo // \"\"" "$1" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' \
+        || fail "$3: repo must be owner/name"
+    "$YQ" -e "$2 | (.intake.labels // [] | length) > 0 or (.intake.assignee // \"\") != \"\"" "$1" >/dev/null 2>&1 \
+        || fail "$3: intake needs labels, an assignee or both"
+    "$YQ" -e "$2 | (.checks // [] | length) > 0" "$1" >/dev/null 2>&1 \
+        || fail "$3: no checks are defined"
+}
+
 WEB_PORT=8765
 found=0
 ok=''
@@ -51,7 +71,7 @@ for dir in bots/*/; do
         || fail "$dir: the name must be lowercase letters, digits and dashes"
 
     missing=0
-    for f in Containerfile amaru.yaml project.yaml README.md; do
+    for f in Containerfile amaru.yaml amaru-config.yaml project.yaml README.md; do
         if [ ! -f "$dir/$f" ]; then
             fail "$dir: $f is missing"
             missing=1
@@ -65,8 +85,8 @@ for dir in bots/*/; do
     # shellcheck disable=SC2016 # a literal ${BASE_IMAGE}
     [ "$(grep -E '^FROM ' "$cf" | tail -n 1 | sed 's/[[:space:]]*$//')" = 'FROM ${BASE_IMAGE}' ] \
         || fail "$cf: the final stage must be 'FROM \${BASE_IMAGE}'"
-    grep -Eq '^COPY .*amaru\.yaml.*project\.yaml.*[[:space:]]/config/[[:space:]]*$' "$cf" \
-        || fail "$cf: must COPY amaru.yaml project.yaml /config/"
+    grep -Eq '^COPY .*amaru\.yaml.*amaru-config\.yaml.*project\.yaml.*[[:space:]]/config/[[:space:]]*$' "$cf" \
+        || fail "$cf: must COPY amaru.yaml amaru-config.yaml project.yaml /config/"
     # No image ships an agent CLI: their licenses differ, and IBM Bob's
     # grants no right to redistribute it. They are installed from the
     # web interface's Agents > Runtimes page instead.
@@ -84,9 +104,10 @@ for dir in bots/*/; do
     fi
 
     daemon=$dir/amaru.yaml
+    config=$dir/amaru-config.yaml
     project=$dir/project.yaml
     parsed=1
-    for y in "$daemon" "$project"; do
+    for y in "$daemon" "$config" "$project"; do
         if ! "$YQ" -e 'tag == "!!map"' "$y" >/dev/null 2>&1; then
             fail "$y: does not parse as a YAML mapping"
             parsed=0
@@ -99,33 +120,38 @@ for dir in bots/*/; do
         /home/amaru/?*) ;;
         *) fail "$daemon: state_dir must be inside the home volume, under /home/amaru/ (got '$state_dir')" ;;
     esac
-    "$YQ" -e '.projects[] | select(. == "project.yaml")' "$daemon" >/dev/null 2>&1 \
-        || fail "$daemon: projects must list project.yaml"
+    # amaru-light#624: the daemon file says how the daemon starts. What it
+    # works with goes into the database from amaru-config.yaml and
+    # project.yaml, which the image applies at each start; Amaru Light is
+    # about to refuse these keys in the daemon file.
+    for key in agents projects poll_interval max_parallel bot_login; do
+        if "$YQ" -e "has(\"$key\")" "$daemon" >/dev/null 2>&1; then
+            fail "$daemon: $key belongs in amaru-config.yaml (agents are its runtimes, the policy keys go under policy)"
+        fi
+    done
+    [ -n "$("$YQ" '.policy.bot_login // ""' "$config")" ] \
+        || fail "$config: policy.bot_login is missing"
 
     for driver in codex claude bob; do
-        "$YQ" -e ".agents[] | select(.driver == \"$driver\")" "$daemon" >/dev/null 2>&1 \
-            || fail "$daemon: needs an agent with driver $driver (every bot defines Codex, Claude Code and IBM Bob)"
+        "$YQ" -e ".runtimes[] | select(.driver == \"$driver\")" "$config" >/dev/null 2>&1 \
+            || fail "$config: needs a runtime with driver $driver (every bot defines Codex, Claude Code and IBM Bob)"
     done
     # amaru-light#72: a runtime names no model, and the daemon refuses to
     # start when one does. The model is set on an agent profile instead.
-    with_model=$("$YQ" '.agents // {} | to_entries | .[] | select(.value | has("model")) | .key' "$daemon")
+    with_model=$("$YQ" '.runtimes // {} | to_entries | .[] | select(.value | has("model")) | .key' "$config")
     for a in $with_model; do
-        fail "$daemon: agent '$a' sets model; a runtime names no model (set it on an agent profile on the web page)"
+        fail "$config: runtime '$a' sets model; a runtime names no model (set it on an agent profile on the web page)"
     done
 
-    agent=$("$YQ" '.agent // ""' "$project")
-    if [ -z "$agent" ]; then
-        fail "$project: agent is missing"
-    elif ! "$YQ" -e ".agents | has(\"$agent\")" "$daemon" >/dev/null 2>&1; then
-        fail "$project: agent '$agent' is not defined in $daemon"
-    fi
-
-    "$YQ" '.repo // ""' "$project" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' \
-        || fail "$project: repo must be owner/name"
-    "$YQ" -e '(.intake.labels // [] | length) > 0 or (.intake.assignee // "") != ""' "$project" >/dev/null 2>&1 \
-        || fail "$project: intake needs labels, an assignee or both"
-    "$YQ" -e '(.checks // [] | length) > 0' "$project" >/dev/null 2>&1 \
-        || fail "$project: no checks are defined"
+    check_project "$project" . "$project"
+    # The image applies no other project file, so a second project is an
+    # entry in amaru-config.yaml.
+    count=$("$YQ" '.projects // [] | length' "$config")
+    i=0
+    while [ "$i" -lt "$count" ]; do
+        check_project "$config" ".projects[$i]" "$config: projects[$i]"
+        i=$((i + 1))
+    done
 
     listen=$("$YQ" '.web.listen // ""' "$daemon")
     [ "$listen" = "0.0.0.0:$WEB_PORT" ] \

@@ -39,7 +39,7 @@ ENV JAVA_HOME=/opt/java/openjdk \
 RUN git config --system credential.https://github.com.helper '' \
     && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
 
-COPY --chown=amaru:amaru amaru.yaml project.yaml tests.yaml agent-instructions.md /config/
+COPY --chown=amaru:amaru amaru.yaml amaru-config.yaml project.yaml agent-instructions.md /config/
 COPY --chown=amaru:amaru prompts /config/prompts
 
 USER amaru
