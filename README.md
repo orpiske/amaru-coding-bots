@@ -23,6 +23,7 @@ To run them as your own bot, see [below](#using-this-repository-for-your-own-bot
 | [rhaf-portal-operator](bots/rhaf-portal-operator) | rhaf-ai/rhaf-portal-operator | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-operator` |
 | [rhaf-portal-tests](bots/rhaf-portal-tests) | rhaf-ai/rhaf-portal-tests | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-tests` |
 | [wanaku](bots/wanaku) | wanaku-ai/wanaku | Codex | `quay.io/orpiske/amaru-light-wanaku` |
+| [wanaku-barn](bots/wanaku-barn) | wanaku-ai/wanaku-barn | Codex | `quay.io/orpiske/amaru-light-wanaku-barn` |
 | [wanaku-barn-reviewer](bots/wanaku-barn-reviewer) | wanaku-ai/wanaku-barn (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-barn-reviewer` |
 | [wanaku-reviewer](bots/wanaku-reviewer) | wanaku-ai/wanaku (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-reviewer` |
 | [wanaku-semantic-router](bots/wanaku-semantic-router) | wanaku-ai/wanaku-semantic-router | Codex | `quay.io/orpiske/amaru-light-wanaku-semantic-router` |
