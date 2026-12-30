@@ -4,9 +4,9 @@ Coding bots for the projects I work on. Each bot is an
 [Amaru Light](https://github.com/amaru-oss/amaru-light) daemon in its own
 container image, built on the Amaru Light base image with the toolchain its
 project needs. It works on that project's issues as my bot account,
-`orp-bot` (`wanaku-barn-reviewer` and `wanaku-reviewer` use `wanaku-bot`, and
-`camel-reviewer` my own account), and opens pull requests; it never merges.
-To run them as your own bot, see [below](#using-this-repository-for-your-own-bots).
+`orp-bot` (`camel-reviewer` uses my own account, and the reviewers of
+`wanaku-ai` repositories use `wanaku-bot`), and opens pull requests; it never
+merges. To run them as your own bot, see [below](#using-this-repository-for-your-own-bots).
 
 ## Bots
 
@@ -17,6 +17,7 @@ To run them as your own bot, see [below](#using-this-repository-for-your-own-bot
 | [amaru-light-reviewer](bots/amaru-light-reviewer) | amaru-oss/amaru-light (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-amaru-light-reviewer` |
 | [camel](bots/camel) | apache/camel | Claude Code | `quay.io/orpiske/amaru-light-camel` |
 | [camel-integration-capability](bots/camel-integration-capability) | wanaku-ai/camel-integration-capability | Codex | `quay.io/orpiske/amaru-light-camel-integration-capability` |
+| [camel-integration-capability-reviewer](bots/camel-integration-capability-reviewer) | wanaku-ai/camel-integration-capability (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-camel-integration-capability-reviewer` |
 | [camel-kafka-connector](bots/camel-kafka-connector) | apache/camel-kafka-connector | Codex | `quay.io/orpiske/amaru-light-camel-kafka-connector` |
 | [camel-reviewer](bots/camel-reviewer) | apache/camel (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-camel-reviewer` |
 | [midnight-saci](bots/midnight-saci) | orpiske/midnight-saci | Codex | `quay.io/orpiske/amaru-light-midnight-saci` |
@@ -28,6 +29,7 @@ To run them as your own bot, see [below](#using-this-repository-for-your-own-bot
 | [wanaku-barn](bots/wanaku-barn) | wanaku-ai/wanaku-barn | Codex | `quay.io/orpiske/amaru-light-wanaku-barn` |
 | [wanaku-barn-reviewer](bots/wanaku-barn-reviewer) | wanaku-ai/wanaku-barn (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-barn-reviewer` |
 | [wanaku-capabilities-java-sdk](bots/wanaku-capabilities-java-sdk) | wanaku-ai/wanaku-capabilities-java-sdk | Codex | `quay.io/orpiske/amaru-light-wanaku-capabilities-java-sdk` |
+| [wanaku-capabilities-java-sdk-reviewer](bots/wanaku-capabilities-java-sdk-reviewer) | wanaku-ai/wanaku-capabilities-java-sdk (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-capabilities-java-sdk-reviewer` |
 | [wanaku-reviewer](bots/wanaku-reviewer) | wanaku-ai/wanaku (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-wanaku-reviewer` |
 | [wanaku-semantic-router](bots/wanaku-semantic-router) | wanaku-ai/wanaku-semantic-router | Codex | `quay.io/orpiske/amaru-light-wanaku-semantic-router` |
 | [wanaku-tests](bots/wanaku-tests) | wanaku-ai/wanaku-tests | Codex | `quay.io/orpiske/amaru-light-wanaku-tests` |
