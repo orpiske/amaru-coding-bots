@@ -4,9 +4,8 @@ Reviews pull requests on
 [wanaku-ai/wanaku](https://github.com/wanaku-ai/wanaku). Put the label
 `needs-review` on a pull request and `wanaku-bot` reads it with Codex and
 posts one review: it approves, requests changes when something must be fixed
-before the merge, or comments when it cannot tell (`pr_review.verdict`). Each
-review ends with a line that tells the bot's owner it is their turn
-(`pr_review.footers`). The bot never pushes to a pull request or merges.
+before the merge, or comments when it cannot tell (`pr_review.verdict`). It
+never pushes to a pull request or merges.
 
 - A push after the review starts a second and last round, which checks what
   became of the first one's findings (`pr_review.max_rounds`).

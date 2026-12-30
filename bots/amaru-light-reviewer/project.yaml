@@ -21,11 +21,6 @@ pr_review:
   # The code under review can try to talk the reviewer into an approval, so an
   # approval does not replace a person's look at a stranger's pull request.
   verdict: true
-  # The last line of each review tells the bot's owner that it is their turn.
-  footers:
-    approve: "I have approved this PR @orpiske. It's your turn now."
-    request_changes: "I have requested changes on this PR @orpiske. It's your turn now."
-    comment: "I have commented on this PR @orpiske. It's your turn now."
 
 intake:
   # Every project needs an intake for issues. This label is not
