@@ -1,0 +1,54 @@
+repo: wanaku-ai/wanaku-barn
+base_branch: main
+fork: orp-bot/wanaku-barn       # push to the bot's fork, open PRs upstream
+branch_prefix: feat/            # branches are feat/<issue>-<slug>
+
+intake:
+  labels: [needs-implementation]
+
+agent: codex
+step_timeout: 45m
+
+checks:
+  # CI's pull request build. parent/pom.xml uses a snapshot of the Wanaku
+  # Capabilities Java SDK, so CI installs the SDK from source first, and so
+  # does this check.
+  - name: maven-install
+    run: |
+      (
+        set -eu
+        sdk_dir=$(mktemp -d)
+        trap 'rm -rf "$sdk_dir"' 0
+        git clone --depth 1 --branch main https://github.com/wanaku-ai/wanaku-capabilities-java-sdk.git "$sdk_dir"
+        cd "$sdk_dir"
+        mvn -B -ntp -DskipTests clean install
+      ) && mvn -B -ntp install --file pom.xml
+    timeout: 60m
+  # The build above formats the Java code (spotless:apply); the result
+  # belongs in the change.
+  - name: formatting
+    run: git diff --exit-code
+    timeout: 5m
+  # CI's PMD and SpotBugs job.
+  - name: static-analysis
+    run: mvn -B -ntp verify -Pstatic-analysis -DskipTests --file pom.xml
+    timeout: 45m
+  # The admin UI tests of CI's UI job, with the Node.js and Yarn that
+  # maven-install downloaded. The Maven build runs the tests and lint of the
+  # other two UI modules itself.
+  - name: admin-ui-tests
+    run: >-
+      export PATH="$PWD/apps/wanaku-barn-backend/target/frontend/node:$PWD/apps/wanaku-barn-backend/target/frontend/node/yarn/dist/bin:$PATH" &&
+      cd apps/ui/admin && yarn install --frozen-lockfile && yarn test
+    timeout: 10m
+max_fix_rounds: 3
+
+review:
+  self: same_agent              # the ticket's own session reviews its diff first
+  respond: true
+  reviewers: [orpiske]
+  max_rounds: 5
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
