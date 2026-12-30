@@ -1,8 +1,7 @@
 # The coding bot for wanaku-ai/wanaku-barn: orp-bot picks issues labelled
 # `needs-implementation`, works on them with Codex (Claude Code and IBM Bob
-# can be installed too), runs the Maven build, the static analysis and the
-# admin UI tests of Wanaku Barn's CI, pushes to its fork
-# orp-bot/wanaku-barn and opens pull requests. It never merges.
+# can be installed too), pushes to its fork orp-bot/wanaku-barn and opens
+# pull requests. Wanaku Barn's CI builds and tests them. It never merges.
 #
 # The image has JDK 21 and Maven. The Maven build downloads the Node.js and
 # Yarn it needs for the web interface.
