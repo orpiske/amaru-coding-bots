@@ -11,19 +11,16 @@ reviews pull requests there as `wanaku-bot`.
 
 ## Checks
 
-- `maven-install` (60m) follows the pull request build,
-  `.github/workflows/pr-builds.yml`: it installs the Wanaku Capabilities
-  Java SDK from its `main` branch into the local Maven repository, with the
-  SDK tests skipped, then runs `mvn -B -ntp install --file pom.xml`.
-  `parent/pom.xml` uses a snapshot of the SDK, so the build needs that step.
-- `formatting` (5m) runs `git diff --exit-code`. The Maven build formats the
-  Java code, and this check fails when the change does not include the
-  result.
-- `static-analysis` (45m) runs PMD and SpotBugs:
-  `mvn -B -ntp verify -Pstatic-analysis -DskipTests --file pom.xml`.
-- `admin-ui-tests` (10m) runs `yarn test` in `apps/ui/admin`, as
-  `.github/workflows/ui-e2e-tests.yml` does. It uses the Node.js and Yarn
-  that the Maven build downloaded.
+The project's CI does the checking, not this bot. The Quarkus tests listen
+on port 8081, which the Wanaku gateway of the Amaru Light image already
+holds in the container, so they fail here with "Port already bound: 8081".
+
+- The bot opens the pull request without running the tests, and `fix_ci`
+  brings a failed CI job back to the agent.
+- The only local check, `whitespace`, is `git diff --check`.
+- `agent-instructions.md` differs from the other bots' copy: it tells the
+  agent to leave the tests to CI, and to compile and format the change with
+  `mvn -B -ntp install -DskipTests` before it commits.
 
 ## Toolchain
 
@@ -32,16 +29,6 @@ Temurin JDK 21, as in the project's workflows, and Maven 3.9.11, from the
 Maven version. The Maven build downloads the Node.js and Yarn versions
 pinned in `parent/pom.xml`. The agent CLIs come from the Agents > Runtimes
 page.
-
-## Not run here
-
-The image has no browser and no container runtime, so these are left to CI,
-which the bot follows through `fix_ci`:
-
-- the Playwright tests (`tests/e2e`);
-- the container images, the native CLI and the operator's cluster (OLM)
-  tests;
-- the Markdown lint, the link check and the docs navigation check.
 
 The bot changes only wanaku-barn. The project's AGENTS.md also asks for the
 test plans in [wanaku-tests](https://github.com/wanaku-ai/wanaku-tests) to
