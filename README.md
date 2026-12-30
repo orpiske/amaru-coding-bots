@@ -16,6 +16,7 @@ To run them as your own bot, see [below](#using-this-repository-for-your-own-bot
 | [amaru-light-reviewer](bots/amaru-light-reviewer) | amaru-oss/amaru-light (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-amaru-light-reviewer` |
 | [camel](bots/camel) | apache/camel | Claude Code | `quay.io/orpiske/amaru-light-camel` |
 | [camel-integration-capability](bots/camel-integration-capability) | wanaku-ai/camel-integration-capability | Codex | `quay.io/orpiske/amaru-light-camel-integration-capability` |
+| [camel-kafka-connector](bots/camel-kafka-connector) | apache/camel-kafka-connector | Codex | `quay.io/orpiske/amaru-light-camel-kafka-connector` |
 | [camel-reviewer](bots/camel-reviewer) | apache/camel (reviews pull requests) | Codex | `quay.io/orpiske/amaru-light-camel-reviewer` |
 | [midnight-saci](bots/midnight-saci) | orpiske/midnight-saci | Codex | `quay.io/orpiske/amaru-light-midnight-saci` |
 | [rhaf-portal-core](bots/rhaf-portal-core) | rhaf-ai/rhaf-portal-core | Codex | `quay.io/orpiske/amaru-light-rhaf-portal-core` |

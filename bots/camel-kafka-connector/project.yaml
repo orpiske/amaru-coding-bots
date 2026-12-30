@@ -1,0 +1,49 @@
+repo: apache/camel-kafka-connector
+base_branch: main
+fork: orp-bot/camel-kafka-connector
+branch_prefix: feat/
+
+intake:
+  labels: [needs-implementation]
+
+agent: codex
+step_timeout: 45m
+
+# The three Maven commands of the project's CI, in its order. The last one
+# leaves out -DskipIntegrationTests=false: those tests start Kafka in a
+# container, and the image has no container runtime.
+checks:
+  - name: build-tools
+    run: >-
+      ./mvnw -B -ntp -DskipTests
+      -pl :parent,:camel-kafka-connector-aggregator,:camel-buildtools
+      clean install
+    timeout: 15m
+  - name: connector-generator
+    run: >-
+      ./mvnw -B -ntp -Dcheckstyle.failOnViolation=true -Psourcecheck -DskipTests
+      -pl :camel-kafka-connector-model,:camel-kafka-connector-generator-maven-plugin,:camel-kafka-connector
+      clean install
+    timeout: 20m
+  - name: build-and-unit-tests
+    run: >-
+      ./mvnw -B -ntp -Dcheckstyle.failOnViolation=true -Psourcecheck
+      -pl '!:camel-kafka-connector-generator-maven-plugin'
+      clean test
+    timeout: 60m
+  # The build above regenerates the connectors, their docs and the catalog;
+  # the project wants the result committed.
+  - name: generated-files
+    run: git diff --exit-code
+    timeout: 5m
+max_fix_rounds: 3
+
+review:
+  self: same_agent
+  respond: true
+  reviewers: [orpiske]
+  max_rounds: 5
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
