@@ -33,7 +33,8 @@ or a shallow clone into /tmp:
 - docs/coding-bot-prompt.md: the full recipe for a bot. Follow its steps 1
   and 3 ("Inspect this project", "Write the files"); this file replaces
   steps 2, 4 and 5.
-- examples/daemon.yaml and examples/project.yaml.
+- examples/amaru.yaml, examples/daemon.yaml (the shape of
+  `amaru-config.yaml`) and examples/project.yaml.
 - coding-bot/ in amaru-light, and the existing folders under `bots/` here:
   copy their shape.
 
@@ -44,23 +45,23 @@ or a shallow clone into /tmp:
    command and the reviewers. Use these defaults for what it leaves out.
    The bot account and the reviewers belong to whoever owns this copy of
    the repository: take them from this repository's own bot,
-   `bots/amaru-coding-bots/amaru.yaml` (`bot_login`) and `project.yaml`
+   `bots/amaru-coding-bots/amaru-config.yaml` (`policy.bot_login`) and `project.yaml`
    (`review.reviewers`), never from another bot's folder or an example.
    - folder name: the repository name, lowercase (`bots/<name>/`);
    - the same `bot_login`, fork setup with fork `<bot login>/<repo name>`;
    - intake `labels: [needs-implementation]`, no assignee;
-   - three agents defined in `amaru.yaml`: `codex` (driver codex,
+   - three runtimes defined in `amaru-config.yaml`: `codex` (driver codex,
      `args: [--dangerously-bypass-approvals-and-sandbox]`), `claude`
      (driver claude, `args: [--permission-mode, bypassPermissions]`) and
      `bob` (driver bob, `args: [--accept-license]`), with `agent: codex` in
-     `project.yaml` unless the issue picks another; no agent sets `model`
+     `project.yaml` unless the issue picks another; no runtime sets `model`
      (the daemon refuses it: a model belongs to an agent profile, chosen on
      the web page), and `make check` fails on one;
-   - in the codex and claude agents, the `setup` steps that install the AI Agents OSS
+   - in the codex and claude runtimes, the `setup` steps that install the AI Agents OSS
      Helper plugin, copied from this repository's own bot
-     (`bots/amaru-coding-bots/amaru.yaml`), plus any plugin the issue
+     (`bots/amaru-coding-bots/amaru-config.yaml`), plus any plugin the issue
      asks for (see README.md, "Agent plugins and instructions");
-   - in all three agents, `instructions: agent-instructions.md`, with
+   - in all three runtimes, `instructions: agent-instructions.md`, with
      `agent-instructions.md` copied unchanged from
      `bots/amaru-coding-bots/` into the new folder;
    - the same `review.reviewers`, `review.self: same_agent`;
@@ -91,7 +92,7 @@ or a shallow clone into /tmp:
      replacing it), and `make check` fails on
      an image that installs one; Node.js only when the project needs it, in
      the version its CI uses; the gh Git credential helper; toolchains
-     under /opt owned by `amaru`; `COPY --chown=amaru:amaru amaru.yaml project.yaml agent-instructions.md /config/`;
+     under /opt owned by `amaru`; `COPY --chown=amaru:amaru amaru.yaml amaru-config.yaml project.yaml agent-instructions.md /config/`;
      `USER amaru`; a final RUN that prints every tool's version; and
      `EXPOSE 8765`. A header comment with the build and run commands, and a
      line saying to install and sign in the agent on the Agents > Runtimes page.
@@ -103,8 +104,14 @@ or a shallow clone into /tmp:
      the same `KACHE_VERSION` and checksums, `/opt/kache/bin` on `PATH`,
      and `ENV RUSTC_WRAPPER=/opt/kache/bin/kache` after the last `cargo`
      step of the build), and the "Build cache" section of its README.
-   - `amaru.yaml`: the daemon file, with `web.listen: 0.0.0.0:8765` and
-     `projects: [project.yaml]`.
+   - `amaru.yaml`: how the daemon starts, and nothing else: `state_dir` and
+     `web.listen: 0.0.0.0:8765`. `make check` fails when it holds agents,
+     projects or policy.
+   - `amaru-config.yaml`: the policy (`policy.bot_login`,
+     `policy.max_parallel`, `policy.poll_interval`) and the runtimes. The
+     image applies it and `project.yaml` at each start, and no other file: a
+     second project goes under `projects:` here, as in
+     `bots/wanaku/amaru-config.yaml`.
    - `project.yaml`: the project file, with the checks from step 2 and
      timeouts that fit how long the project's CI takes.
    - `README.md`: what the bot does, its repository, agent, checks,

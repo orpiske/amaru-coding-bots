@@ -14,7 +14,7 @@ one issue.
 Issues and pull requests on `rhaf-ai/rhaf-portal-core` labelled
 `needs-test` get tests instead, written in
 [rhaf-ai/rhaf-portal-tests](https://github.com/rhaf-ai/rhaf-portal-tests)
-(`tests.yaml`, the second project of this daemon). The bot designs the
+(the second project of this daemon, in `amaru-config.yaml`). The bot designs the
 tests against the code that asked for them: a pull request's head, or `main`
 for an issue. It pushes to its
 fork `orp-bot/rhaf-portal-tests` and opens a pull request titled
