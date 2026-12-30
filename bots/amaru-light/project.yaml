@@ -1,0 +1,31 @@
+repo: amaru-oss/amaru-light
+base_branch: main
+fork: orp-bot/amaru-light   # push to the bot's fork, open PRs upstream
+branch_prefix: feat/            # branches are feat/<issue>-<slug>
+
+intake:
+  labels: [needs-implementation]
+
+agent: codex
+step_timeout: 45m
+
+checks:
+  # CI's format, clippy, test and itest jobs.
+  - name: check
+    run: make check && make itest
+    timeout: 45m
+  # CI's web job.
+  - name: web
+    run: make web-check
+    timeout: 20m
+max_fix_rounds: 3
+
+review:
+  self: same_agent              # the ticket's own session reviews its diff first
+  respond: true
+  reviewers: [orpiske]
+  max_rounds: 5
+  fix_ci: true
+
+workspace:
+  keep_blocked: 7d
